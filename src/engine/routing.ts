@@ -61,7 +61,7 @@ const PROFILES = {
   // RTMCS C4's RREQ/RREP/RRER.
   aodv: { split: bundledSplit("C2_aodv.buc", C2aodv), structures: [3, 4], names: TAG_NAMES },
   // The same partition under DSR's own context (the v4 DSR plan B1), and the
-  // Final Report's names; structure 3 has no baseline shell to carry them, and
+  // DSR-UU's names; structure 3 has no baseline shell to carry them, and
   // there `dsr` would be `aodv` under another context name.
   dsr: {
     split: bundledSplit("C2_dsr.buc", C2dsr), structures: [4],

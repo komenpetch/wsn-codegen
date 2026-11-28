@@ -1,11 +1,14 @@
 import type { GeneratedTree, RawModel } from "./types";
 import { parseModel } from "./parser";
-import { flatten, parentOf } from "./flattener";
+import { flatten, parentOf, eventAncestry } from "./flattener";
 import { resolveEncodings } from "./encodingResolver";
-import { emit, carriesPattern, type EmitVersion } from "./codeEmitter";
-import { tryNetworkLayer, emitWithPacketClasses } from "./netPipeline";
+import { emit, carriesPattern, RECEIVE_BLOCK, type EmitVersion } from "./codeEmitter";
+import { tryNetworkLayer, emitWithPacketClasses, eventGuardClauses } from "./netPipeline";
+import { shareGuardRuns, mergeAncestry } from "./sharedGuards";
+import { uniformBinders } from "./binderSkeleton";
 import { installNetProtocolShell, renameCommPatternPair } from "./netProtocolShell";
 import { installScheduler } from "./scheduler";
+import type { SchedulerOptions } from "./scheduler";
 import { bindNodeIdentity, nodeSetsOf, releaseNodeIdentity, sinkConstantOf } from "./nodeIdentity";
 import { packetModelOf } from "./packetModel";
 import { packetTypeLattice, type TypeLattice } from "./packetTypes";
@@ -15,12 +18,18 @@ import { routeTableOf, bindRoutingTable, routeTablesOf, bindRouteEntries, instal
 import { patternExtensionFor, controlSetOf, dataTypeOf, resolveRouting } from "./patternExtension";
 import { routingProfile, checkRoutingStructure, type RoutingStyle } from "./routing";
 import { structureProfile } from "./structure";
-import { packetIdentityOf } from "./mediumBinding";
-import { methodForLabel, implText, splitParams } from "./emitted";
+import { packetIdentityOf, planMedium, eventsRealisedByMedium, COMMPATTERN_PAIR, DELIVER } from "./mediumBinding";
+import { methodForLabel, implText, splitParams, mustReplace } from "./emitted";
 import { fixAliasedEncodings, fixBooleanEncodings } from "./aliasEncoding";
 import { carrierSetsOf } from "./text";
 import { wrapInNamespace } from "./moduleNamespace";
 import { installBaselineShell } from "./baselineShell";
+import { splitArrival } from "./arrivalSplit";
+import { simplifyGuardChains } from "./guardChains";
+import { accumulateAny } from "./anyAccumulate";
+import { dischargeBinderGuards } from "./binderDischarge";
+import { mapOfSetsHelpers } from "./mapOfSets";
+import { dropUnusedImageHelper } from "./unusedHelpers";
 import { withBundledConstants, installBundledParameters } from "./bundledConstants";
 
 export type EbFiles = { name: string; xml: string }[];
@@ -148,6 +157,22 @@ function packetSourceFor(files: EbFiles, base: string, version: EmitVersion,
   // Structure 4 takes the bundle with the next-hop design (uM6 and D9); 3 keeps
   // the bundle it was measured with.
   return override ?? patternExtensionFor(files, base, routing, structureProfile(version).nextHop);
+}
+
+// Remove SensorApp's receive accounting (codeEmitter's RECEIVE_BLOCK) from the
+// method emitted for Event-B `send_up`, and from nowhere else. Loud on a miss:
+// the emitter puts the block into every send_up, so its absence means the
+// emitter's shape changed.
+function stripApplicationReceive(tree: GeneratedTree, cls: string): GeneratedTree {
+  const cc = implText(tree);
+  const su = methodForLabel(cc, cls, "send_up");
+  if (!su) throw new Error("stripApplicationReceive: no emitted method carries the Event-B provenance \"send_up\".");
+  const end = cc.indexOf("\n}\n", su.start);
+  if (end < 0) throw new Error("stripApplicationReceive: the send_up method has no closing brace.");
+  const body = mustReplace(cc.slice(su.start, end), "\n" + RECEIVE_BLOCK.join("\n"), "",
+    "stripApplicationReceive (SensorApp receive structure in send_up)");
+  const out = cc.slice(0, su.start) + body + cc.slice(end);
+  return tree.map((f) => (f.path.endsWith(".cc") ? { ...f, content: out } : f));
 }
 
 function emitOne(raw: RawModel, target: string, outputName: string, version: EmitVersion,
@@ -286,6 +311,27 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     // packet source, which is where those events are.
     const routeOps = tables ? routeTableOperationsOf(pModel, tables) : [];
     if (tables) model = carryEvents(model, pModel, routeOps);
+    // ⚠ THE NETWORK PAIR, when the packet source carries it (structure 4's uM6,
+    // design/V4_Network_Pair_Design.md §5.1). Every carry above keeps the BASE's
+    // version of an event the base already has, and the upload has pM1's
+    // abstract send_down / send_up -- so without this the bundle's pair never
+    // reaches the module, and planMedium below finds no medium.
+    //
+    // Replacing them is sound here: the bundle refines the upload, so the packet
+    // source's flattened send_down / send_up are the base's guards and actions
+    // plus the refinement's. The base-wins rule exists for structure 3's
+    // MintRoute packet source, a model that does not refine the upload, and
+    // this gate (structure 4, and a medium in the packet source) cannot reach
+    // it: structure 3 has no networkPair.
+    //
+    // The events the medium realises (`realisedByMedium` minus the pair) come
+    // too, as ordinary carried events: they fill the propagation variable, and
+    // the scheduler is told the radio does that instead.
+    const realised = structure.networkPair ? eventsRealisedByMedium(pModel, pm) : null;
+    if (realised) {
+      model = carryEvents(model, pModel, COMMPATTERN_PAIR, { replace: true });
+      model = carryEvents(model, pModel, [...realised].filter((l) => !COMMPATTERN_PAIR.includes(l)));
+    }
     const mergedRaw = { ...raw, contexts: mergeContexts(raw.contexts, pRaw.contexts) };
     // The same two encoding fixes the network branch applies, and for the same
     // reason: encodingResolver's infer() silently defaults an unrecognised type
@@ -297,9 +343,8 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     // Last: the transmit. The packet classes, the creating events and the
     // transmit events are all in place by now, so what this replaces is the
     // placeholder payload the CommPattern merge left in send_down.
-    let tree = emitWithPacketClasses({
-      raw: mergedRaw, model, name: outputName, pm, carriers: carrierSetsOf(raw, pRaw),
-    });
+    const packetInput = { raw: mergedRaw, model, name: outputName, pm, carriers: carrierSetsOf(raw, pRaw) };
+    let tree = emitWithPacketClasses(packetInput);
     // ── The shell ──────────────────────────────────────────────────────────
     //
     // Structure 3 is a NETWORK PROTOCOL, not an application. That is what the
@@ -333,6 +378,26 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     // arrival, both of which resolve the pair by reading the provenance comment
     // the rename leaves in place.
     tree = renameCommPatternPair(tree, outputName);
+    // ⚠ THE NETWORK LAYER'S OWN PAIR, when the merged model carries it
+    // (design/V4_Network_Pair_Design.md). The case studies refine the
+    // CommPattern's send_down / send_up into a medium: `channel`, wire copies
+    // the transmit serialises the packet into, and delivery to whoever
+    // `envNeighbours` names. planMedium reads all of it off the model -- the
+    // same derivation the older network branch (M4Wsn) uses, not a copy -- so
+    // the arrival can stage the wire copies and call the delivery event with
+    // every parameter it takes. Null for a model whose pair is the abstract
+    // one, which keeps structure 3 exactly as measured.
+    //
+    // ⚠ STRUCTURE 4 ONLY (structure.networkPair). Structure 3 keeps refusing a
+    // delivery event with wire parameters: MintRoute as structure 3's base has
+    // such a pair, and binding it there turned that refusal into a module that
+    // does not compile (`use of undeclared identifier 'x'`, measured
+    // 2026-11-19). O1 keeps structure 3 as measured.
+    const medium = structure.networkPair ? planMedium(model, pm, implText(tree), outputName) : null;
+    // A network-layer send_up is not SensorApp's receive: the application
+    // accounting the CommPattern merge put into it belongs to structure 2's
+    // socketDataArrived. The arrival counts receptions itself.
+    if (medium) tree = stripApplicationReceive(tree, outputName);
     // The transmit replaces the placeholder payload the CommPattern merge left
     // in send_down; the scheduler then fires the events that reach it. Without
     // the scheduler the creating events are emitted and never called, so the
@@ -346,7 +411,10 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
       // pair it observes on the SENDER, so the module records which
       // transmissions it has already realised. A model that keeps that record
       // itself gets nothing. See transmitRecordsItsOwnFiring.
-      once: !transmitRecordsItsOwnFiring(base),
+      // ⚠ Asked of the MERGED model: a network pair limits itself through
+      // `channel` (guards `x ↦ pkt ∉ channel`, adds it), so it keeps the record
+      // and the module keeps none.
+      once: !transmitRecordsItsOwnFiring(model),
       senderField: fwdr,
       // And having taken that record on, it must also put back the pair the
       // model's own delivery event would have removed -- which in a per-node
@@ -400,15 +468,27 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     //
     // Checked against the emitted signature rather than against "has a medium"
     // so the condition cannot drift from what the emitted call actually needs.
+    //
+    // ⚠ UNLESS THE MODEL CARRIES THE NETWORK PAIR. Then planMedium has bound
+    // every one of the delivery event's parameters to something the arrival
+    // has, and the arrival passes them all (see ArrivalMedium). The refusal is
+    // for the case in between: wire parameters and no medium to read them from.
+    // It names the structure that was asked for, as the extension's own
+    // refusal does (patternExtension.ts, 65f4c8c).
     const sendUpParams = splitParams(sendUp.params);
-    if (sendUpParams.length !== 3)
+    if (!medium && sendUpParams.length !== 3)
       throw new Error(
-        `Structure 3 cannot bind an arrival to this model's send_up: the arrival calls it with `
+        `Structure ${version} cannot bind an arrival to this model's send_up: the arrival calls it with `
         + `(node, packet, neighbours) and the emitted method takes ${sendUpParams.length} parameters `
-        + `(${sendUpParams.map((p) => p.name).join(", ")}). A delivery event that carries the wire `
-        + `fields belongs to a model with its own medium, which structure 2 emits as a network `
-        + `protocol. Use structure 2 for this model, or structure 3 with a model whose delivery `
-        + `event is the abstract CommPattern one.`);
+        + `(${sendUpParams.map((p) => p.name).join(", ")}), `
+        + (structure.networkPair
+          ? `and the model has no medium the binding can read the rest from (a send_down that `
+            + `serialises the packet into wire copies, and a send_up that reads its receivers off a `
+            + `propagation variable). Use structure 2 for this model, or give its delivery event the `
+            + `network layer's pair (a medium and a propagation variable).`
+          : `and structure ${version} binds only the CommPattern's abstract delivery event. A delivery `
+            + `event that carries the wire fields belongs to a model with its own medium: use `
+            + `structure 2 for this model, or structure 4 when it is the pattern's network pair.`));
     {
       // What the arrival stages, in both polarities. The delivery event states
       // its own half (`x ↦ pkt ∈ sentDown ∧ x ↦ pkt ∉ sentUp`); the receive
@@ -421,15 +501,22 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
         // so asking `base` whether it has them answers no and stages nothing.
         insert: [...new Set([...need.mustContain,
           ...arrivalRequirementsOf(model, pModel, receiveEventsOf(base, pModel),
-            senderQueuesOf(model, pModel, transmitEventsOf(base, pModel)))])],
+            senderQueuesOf(model, pModel, transmitEventsOf(base, pModel))),
+          // And whatever the network pair's delivery event demands of the
+          // medium (`x ↦ pkt ∈ channel`).
+          ...(medium?.requires ?? [])])],
         remove: need.mustNotContain,
       };
       tree = installAppReceive(tree, outputName, packetIdentityOf(model, pm),
         sendUp.method, fwdr, staged,
-        // Nothing restores the packet's fields on a receiving node otherwise:
-        // this model's delivery event is the ABSTRACT one. See
-        // deserialiseFieldsOf.
-        deserialiseFieldsOf(base, pm), "network");
+        // What the model's own delivery event does not restore on a receiving
+        // node. Asked of the MERGED model: an abstract send_up restores
+        // nothing, so this is every field. In general, a send_up that restores
+        // a field would make an arrival that also wrote it fail that field's
+        // `pkt ∉ dom(F)` guard on every frame; the bundled copy-only network
+        // pair restores none, so the arrival writes them all.
+        deserialiseFieldsOf(model, pm), "network",
+        medium ? { wire: medium.wire, propagation: medium.propagation, args: medium.args } : undefined);
     }
     // What an ARRIVAL may run: the events a delivery enables -- those that
     // consume what send_up publishes, and the transmits that carry the result
@@ -505,8 +592,15 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     // fills ctlNeighbours -- which receive_controlPkt guards on. Reachability
     // analysis that confused the two would delete the flood. See
     // unreachableEvents.
+    // ⚠ And, with the network pair, the events whose whole effect is on the
+    // propagation variable (`find_neighbours`): the model's simulation of who is
+    // in range, which the radio answers on every arrival. Left schedulable, it
+    // would fire on the SENDING node and fill `envNeighbours` from a guess. Put
+    // in BEFORE neverRuns: unlike send_up, nothing here ever calls it.
+    for (const l of medium?.realisedByMedium ?? [])
+      if (l !== DELIVER) superseded.set(l, "the radio realises it (who is in range)");
     const neverRuns = new Set(superseded.keys());
-    superseded.set("send_up", "the arrival realises it, on a real reception");
+    superseded.set(DELIVER, "the arrival realises it, on a real reception");
     // ⚠ The route-table operations too, AFTER neverRuns for the same reason as
     // send_up: never scheduled (a Specific class calls them, D1), but they do
     // run, so what they fill counts as filled (§6 item 2). Left schedulable, the
@@ -537,7 +631,7 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
     // this call site needs the advisor's models and cannot be run on CI.
     const hoisted = hoistedReceiveEvents(model, recv, inBatch);
     const delivery = [...hoisted, ...inBatch.filter((l) => !hoisted.includes(l))];
-    const scheduled = installScheduler(tree, model, outputName, pm.fields, {
+    const schedulerOptions: SchedulerOptions = {
       notScheduled: superseded,
       modelDrivesTransmit: true,
       carrierSets: carrierSetsOf(raw, pRaw),
@@ -561,7 +655,10 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
       // packet (drainSlotOf: a neighbour's first frame was never counted).
       // Structure 3 keeps its round as measured (O1).
       countOnArrival: structure.countOnArrival,
-    });
+      // Structure 4's binders do not repeat a chunk-exists test they have already made.
+      provenChunks: structure.provenChunks,
+    };
+    const scheduled = installScheduler(tree, model, outputName, pm.fields, schedulerOptions);
     // PRouteTable published to INET, when the model has a route table to
     // publish. Null is a legitimate answer -- a model with no node-relation
     // carrying per-entry data has no table, and one with TWO (RTMCS M5's
@@ -597,7 +694,7 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
       // structure 2's was matched to SensorApp (D16). After every pass that
       // shapes the methods it edits.
       // The routing's profile gives the shell its baseline names (a DSR module
-      // takes DSR's, the v4 DSR plan Q4). With none given, the routing the
+      // takes DSR's, the DSR-UU plan section 5). With none given, the routing the
       // project's shape reads as, by the same rule that chose the split
       // (resolveRouting).
       const shell = structure.baselineShell
@@ -606,7 +703,37 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
         : published;
       // Then the Route Table column's own classes (D2, step 3e), last: they only
       // move declarations and definitions the passes above have finished.
-      return installRouteTableClasses(shell, outputName, routeTableMembersOf(model, tables), routeOps);
+      const classes = installRouteTableClasses(shell, outputName, routeTableMembersOf(model, tables), routeOps);
+      // Last of all, the arrival split into one helper per job: several passes
+      // above write the arrival, so it is split only once they have all finished.
+      const split = structure.splitArrival ? splitArrival(classes, outputName) : classes;
+      // And the repeated checks in the guard chains, after every pass that writes a guard.
+      const simpler = structure.simplifyGuards ? simplifyGuardChains(split) : split;
+      // After the repeated checks are gone, so each guard is in its final spelling when it is
+      // compared with what its binder establishes (binderDischarge.ts).
+      const bound = structure.dischargeBinderGuards
+        ? dischargeBinderGuards(simpler, model, outputName, pm.fields, schedulerOptions).tree : simpler;
+      // The delivery fixpoint's "did any event fire" flag, accumulated rather than branched on.
+      const accumulated = structure.accumulateFired ? accumulateAny(bound) : bound;
+      // Last of all, the statements that read the same in many places become helper calls
+      // (Phase 6 stage 1). They read the finished text, so every earlier pass saw the spelling it
+      // was written against, and an unused helper is only known to be unused now.
+      const helped = structure.eraseEntryHelper || structure.inMapOfSetsHelper
+        ? mapOfSetsHelpers(accumulated, { erase: structure.eraseEntryHelper, member: structure.inMapOfSetsHelper }).tree
+        : accumulated;
+      // Guard runs several events state in the same order, written once. Last of the passes that
+      // touch a guard, so the runs are compared in their final spelling; the Event-B clause of each
+      // is recovered from the translation (netPipeline.eventGuardClauses).
+      const sharedRuns = structure.sharedGuardRuns
+        ? shareGuardRuns(helped, outputName, {
+          ancestry: mergeAncestry(eventAncestry(raw, target), eventAncestry(pRaw, pMachine)),
+          clauses: eventGuardClauses(packetInput),
+        }).tree
+        : helped;
+      // The binders on one skeleton (they are untouched by the passes above, and the inline one is in
+      // its final `_any |=` spelling).
+      const skeleton = structure.binderSkeleton ? uniformBinders(sharedRuns).tree : sharedRuns;
+      return structure.omitUnusedHelpers ? dropUnusedImageHelper(skeleton) : skeleton;
     }
     const table = routeTableOf(model, nodeSets);
     // Structure 3 stays as it was measured.

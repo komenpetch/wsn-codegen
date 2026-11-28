@@ -87,6 +87,12 @@ export interface TranslatedEvent {
   label: string;
   parameters: string[];
   guards: string[];
+  /**
+   * The Event-B clause each entry of `guards` translates, in the same order (typing guards and
+   * untranslated clauses are in neither). It is what lets a later pass say which Event-B
+   * condition a generated guard is.
+   */
+  guardClauses: string[];
   actions: string[];
   // Clauses no rule matched (typing guards excluded). The emitter surfaces
   // them as // UNTRANSLATED comments — a dropped guard would silently weaken
@@ -132,12 +138,13 @@ export function translateEvent(
       if (!model.variables.includes(tok) && !params.has(tok)) nonVars.add(tok);
 
   const guards: string[] = [];
+  const guardClauses: string[] = [];
   const untranslatedGuards: string[] = [];
   for (const g of ev.guards)
     for (const clause of splitConjuncts(g)) {
       if (isTypingPredicate(clause, nonVars, subsets)) continue;
       const cpp = matchWhole(clause, enc);
-      if (cpp) guards.push(cpp);
+      if (cpp) { guards.push(cpp); guardClauses.push(clause.trim()); }
       else untranslatedGuards.push(clause);
     }
   const actions: string[] = [];
@@ -148,5 +155,5 @@ export function translateEvent(
     else untranslatedActions.push(a.trim());
   }
 
-  return { label: ev.label, parameters: ev.parameters, guards, actions, untranslatedGuards, untranslatedActions };
+  return { label: ev.label, parameters: ev.parameters, guards, guardClauses, actions, untranslatedGuards, untranslatedActions };
 }

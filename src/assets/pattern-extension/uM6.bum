@@ -5,14 +5,26 @@
    <org.eventb.core.variable name="var61" org.eventb.core.identifier="pktNextHop"/>
    <org.eventb.core.variable name="var62" org.eventb.core.identifier="routeTbl"/>
    <org.eventb.core.variable name="var63" org.eventb.core.identifier="nextHop"/>
+   <org.eventb.core.variable name="var64" org.eventb.core.identifier="channel"/>
+   <org.eventb.core.variable name="var65" org.eventb.core.identifier="envNeighbours"/>
+   <org.eventb.core.variable name="var66" org.eventb.core.identifier="vPktFwdr"/>
+   <org.eventb.core.variable name="var67" org.eventb.core.identifier="vPktData"/>
    <org.eventb.core.invariant name="inv61" org.eventb.core.label="inv6_1" org.eventb.core.predicate="pktNextHop ∈ PKT ⇸ (ND ∪ {BROADCAST})" org.eventb.core.comment="The packet next hop (D4): MintRoute M5 pktDestAddr, RTMCS M5 netDestAddr, the same type. No wire copy: ENC7 puts the field on the PPkt chunk, and the chunk is what crosses the air." org.eventb.core.theorem="false"/>
    <org.eventb.core.invariant name="inv62" org.eventb.core.label="inv6_2" org.eventb.core.predicate="routeTbl ∈ ND ↔ ND" org.eventb.core.comment="Route entries (D4): x |-&gt; d means node x has a route to d. RTMCS M5 fwdRouteTbl; MintRoute cRouteTree restricted to its one destination." org.eventb.core.theorem="false"/>
    <org.eventb.core.invariant name="inv63" org.eventb.core.label="inv6_3" org.eventb.core.predicate="nextHop ∈ routeTbl → ND" org.eventb.core.comment="The next hop of each route entry. RTMCS M5 fwdNextND." org.eventb.core.theorem="false"/>
    <org.eventb.core.invariant name="inv66" org.eventb.core.label="inv6_6" org.eventb.core.predicate="∀x,d·x ↦ d ∈ routeTbl ⇒ x ↦ nextHop(x ↦ d) ∈ neighbourTbl" org.eventb.core.comment="C7: a next hop is a node x has heard. addEntry&apos;s guard keeps it; neighbourTbl only grows in the bundle. A Specific class that removes a neighbour must first move the routes through it to another next hop with addEntry (D15: no entry is removed)." org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv67" org.eventb.core.label="inv6_7" org.eventb.core.predicate="channel ∈ ND ↔ PKT" org.eventb.core.comment="The network layer&apos;s medium (design/V4_Network_Pair_Design.md 5.1): which node has put which packet on the air. MintRoute M2 and RTMCS M3 channel, the same type." org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv68" org.eventb.core.label="inv6_8" org.eventb.core.predicate="envNeighbours ∈ ran(channel) ↔ ND" org.eventb.core.comment="Who a packet on the air reaches: the propagation variable send_up reads its receivers off. MintRoute M2 and RTMCS M3 envNeighbours, without FAILED_XMIT (no loss events: out of scope)." org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv69" org.eventb.core.label="inv6_9" org.eventb.core.predicate="vPktFwdr ∈ ran(channel) ⇸ ND" org.eventb.core.comment="Wire copy of pktFwdr, typed over ran(channel) as MintRoute M2 types vPktFwdr, so it is a map rather than a packet field (not ENC7)." org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv610" org.eventb.core.label="inv6_10" org.eventb.core.predicate="vPktData ∈ ran(channel) ⇸ ℤ" org.eventb.core.comment="Wire copy of pktData, as MintRoute M2 vPktData." org.eventb.core.theorem="false"/>
    <org.eventb.core.event name="evt_init" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="INITIALISATION" org.eventb.core.comment="Structure 4, the next-hop design (design/NextHop_Extension_Draft.md). Every pM5 variable and every other pM5 event is carried down when the bundle is instantiated (carryDown in patternExtension.ts), and the BROADCAST stamps on the creating events are derived there too, so this file holds only what uM6 adds.">
       <org.eventb.core.action name="act61" org.eventb.core.label="act6_1" org.eventb.core.assignment="pktNextHop ≔ ∅"/>
       <org.eventb.core.action name="act62" org.eventb.core.label="act6_2" org.eventb.core.assignment="routeTbl ≔ ∅"/>
       <org.eventb.core.action name="act63" org.eventb.core.label="act6_3" org.eventb.core.assignment="nextHop ≔ ∅"/>
+      <org.eventb.core.action name="act64" org.eventb.core.label="act6_4" org.eventb.core.assignment="channel ≔ ∅"/>
+      <org.eventb.core.action name="act65" org.eventb.core.label="act6_5" org.eventb.core.assignment="envNeighbours ≔ ∅"/>
+      <org.eventb.core.action name="act66" org.eventb.core.label="act6_6" org.eventb.core.assignment="vPktFwdr ≔ ∅"/>
+      <org.eventb.core.action name="act67" org.eventb.core.label="act6_7" org.eventb.core.assignment="vPktData ≔ ∅"/>
    </org.eventb.core.event>
    <org.eventb.core.event name="evt_bct" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="start_tx_dataPkt_bct" org.eventb.core.comment="Draft 4.3: no route entry for the packet&apos;s final destination, so it goes out as BROADCAST. Exactly one of _bct/_fwd is enabled for a given x and pkt. MintRoute M5 and RTMCS M5 start_tx_dataPkt_bct.">
       <org.eventb.core.refinesEvent name="refbct" org.eventb.core.target="start_tx_otherPkt"/>
@@ -30,6 +42,32 @@
       <org.eventb.core.guard name="grd63" org.eventb.core.label="nh_g3" org.eventb.core.predicate="nh = nextHop(x ↦ d)" org.eventb.core.theorem="false"/>
       <org.eventb.core.action name="act61" org.eventb.core.label="nh_a1" org.eventb.core.assignment="pktNextHop ≔ pktNextHop  {pkt ↦ nh}"/>
    </org.eventb.core.event>
+   <org.eventb.core.event name="evt_sdn" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_down" org.eventb.core.comment="The network layer&apos;s own send_down (design/V4_Network_Pair_Design.md 2, 5.1): the packet goes on the air and its fields are copied into their wire copies. MintRoute M2 and RTMCS M3 send_down, copy only (option (i), user 2026-11-19), for pktFwdr and pktData: it modifies only variables new in uM6, so the refinement is provable. The case studies&apos; delete of the node&apos;s own pktFwdr/pktData is left out: run with it, a node holding a packet refused every further copy (accepted receptions 3472 to 1792 on v4_mintroute V4).">
+      <org.eventb.core.refinesEvent name="refsdn" org.eventb.core.target="send_down"/>
+      <org.eventb.core.parameter name="prm64" org.eventb.core.identifier="fwdr"/>
+      <org.eventb.core.parameter name="prm65" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="grd64" org.eventb.core.label="np_g1" org.eventb.core.predicate="x ↦ pkt ∉ channel" org.eventb.core.comment="The medium&apos;s self-limit: a packet goes on the air once per start_tx." org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd65" org.eventb.core.label="np_g2" org.eventb.core.predicate="pkt ∈ dom(pktFwdr) ∧ fwdr = pktFwdr(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd66" org.eventb.core.label="np_g3" org.eventb.core.predicate="pkt ∈ dom(pktData) ∧ data = pktData(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd67" org.eventb.core.label="np_g4" org.eventb.core.predicate="pkt ∉ dom(vPktFwdr)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd68" org.eventb.core.label="np_g5" org.eventb.core.predicate="pkt ∉ dom(vPktData)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act64" org.eventb.core.label="np_a1" org.eventb.core.assignment="channel ≔ channel ∪ {x ↦ pkt}"/>
+      <org.eventb.core.action name="act65" org.eventb.core.label="np_a2" org.eventb.core.assignment="vPktFwdr ≔ vPktFwdr ∪ {pkt ↦ fwdr}"/>
+      <org.eventb.core.action name="act66" org.eventb.core.label="np_a3" org.eventb.core.assignment="vPktData ≔ vPktData ∪ {pkt ↦ data}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_sup" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_up" org.eventb.core.comment="The network layer&apos;s own send_up (design/V4_Network_Pair_Design.md 2, 5.1): the packet reaches the nodes envNeighbours names and its wire copies are read and cleared. MintRoute M2 and RTMCS M3 send_up, copy only (option (i), user 2026-11-19): it modifies only variables new in uM6, so the refinement is provable. The case studies&apos; restore of pktFwdr/pktData and its guard pkt ∉ dom(pktFwdr) are left out: per node that guard reads &quot;this node does not hold it&quot;, and run with it a node refused every further copy of a packet it held (accepted receptions 3472 to 1792 on v4_mintroute V4). The receiver&apos;s fields are restored by the arrival.">
+      <org.eventb.core.refinesEvent name="refsup" org.eventb.core.target="send_up"/>
+      <org.eventb.core.parameter name="prm66" org.eventb.core.identifier="fwdr"/>
+      <org.eventb.core.parameter name="prm67" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="grd69" org.eventb.core.label="np_g6" org.eventb.core.predicate="x ↦ pkt ∈ channel" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd610" org.eventb.core.label="np_g7" org.eventb.core.predicate="nbrs = ran({pkt} ◁ envNeighbours)" org.eventb.core.comment="The receivers are whoever the medium says the packet reached; in a run, the radio." org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd611" org.eventb.core.label="np_g8" org.eventb.core.predicate="pkt ∈ dom(vPktFwdr) ∧ fwdr = vPktFwdr(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd612" org.eventb.core.label="np_g9" org.eventb.core.predicate="pkt ∈ dom(vPktData) ∧ data = vPktData(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act69" org.eventb.core.label="np_a6" org.eventb.core.assignment="channel ≔ channel ∖ {x ↦ pkt}"/>
+      <org.eventb.core.action name="act610" org.eventb.core.label="np_a7" org.eventb.core.assignment="envNeighbours ≔ ∅"/>
+      <org.eventb.core.action name="act611" org.eventb.core.label="np_a8" org.eventb.core.assignment="vPktFwdr ≔ {pkt} ⩤ vPktFwdr"/>
+      <org.eventb.core.action name="act612" org.eventb.core.label="np_a9" org.eventb.core.assignment="vPktData ≔ {pkt} ⩤ vPktData"/>
+   </org.eventb.core.event>
    <org.eventb.core.event name="evt_add" org.eventb.core.convergence="0" org.eventb.core.extended="false" org.eventb.core.label="addEntry" org.eventb.core.comment="Route-table operation (D1, D15): creates a route entry or changes its next hop. Generated, never scheduled, called by a Specific class. It modifies only variables new in uM6, so it refines skip.">
       <org.eventb.core.parameter name="prm61" org.eventb.core.identifier="x"/>
       <org.eventb.core.parameter name="prm62" org.eventb.core.identifier="d"/>
@@ -38,5 +76,14 @@
       <org.eventb.core.guard name="grd62" org.eventb.core.label="g2" org.eventb.core.predicate="x ↦ nh ∈ neighbourTbl" org.eventb.core.comment="C7: the next hop must be a node x has heard." org.eventb.core.theorem="false"/>
       <org.eventb.core.action name="act61" org.eventb.core.label="a1" org.eventb.core.assignment="routeTbl ≔ routeTbl ∪ {x ↦ d}"/>
       <org.eventb.core.action name="act62" org.eventb.core.label="a2" org.eventb.core.assignment="nextHop ≔ nextHop  {x ↦ d ↦ nh}" org.eventb.core.comment="Override (D15): a second call for the same x |-&gt; d changes its next hop, as AODV&apos;s updateRoutingTable does (Aodv.cc:709). No brackets: ↦ groups to the left, so this is (x ↦ d) ↦ nh, the spelling the bundle already uses for lastSeqno."/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_fnb" org.eventb.core.convergence="0" org.eventb.core.extended="false" org.eventb.core.label="find_neighbours" org.eventb.core.comment="The environment: who a packet on the air reaches. MintRoute M2 find_neighbours without wsnLinks, which is topology. It writes only the propagation variable, so the generator leaves it to the radio and never schedules it. It modifies only variables new in uM6, so it refines skip.">
+      <org.eventb.core.parameter name="prm68" org.eventb.core.identifier="f"/>
+      <org.eventb.core.parameter name="prm69" org.eventb.core.identifier="p"/>
+      <org.eventb.core.parameter name="prm610" org.eventb.core.identifier="nbs"/>
+      <org.eventb.core.guard name="grd615" org.eventb.core.label="np_g12" org.eventb.core.predicate="f ↦ p ∈ channel" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd616" org.eventb.core.label="np_g13" org.eventb.core.predicate="nbs ⊆ ND ∧ nbs ≠ ∅" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd617" org.eventb.core.label="np_g14" org.eventb.core.predicate="envNeighbours = ∅" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act615" org.eventb.core.label="np_a12" org.eventb.core.assignment="envNeighbours ≔ envNeighbours ∪ ({p} × nbs)"/>
    </org.eventb.core.event>
 </org.eventb.core.machineFile>

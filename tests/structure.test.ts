@@ -14,6 +14,10 @@ describe("structure profiles", () => {
   it("gives structure 4 every decision", () => {
     expect(structureProfile(4)).toEqual({
       nextHop: true, baselineShell: true, frameLengthInBits: true, countOnArrival: true,
+      networkPair: true, splitArrival: true, simplifyGuards: true, accumulateFired: true,
+      dischargeBinderGuards: true, provenChunks: true, eraseEntryHelper: true,
+      inMapOfSetsHelper: true, omitUnusedHelpers: true, sharedGuardRuns: true,
+      binderSkeleton: true,
     });
   });
 

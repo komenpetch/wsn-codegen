@@ -9,6 +9,10 @@ import { DELIVERED_BY } from "./packetModel";
 import { orderByPhase } from "./phaseFlags";
 import { drainSlotOf } from "./packetOps";
 import { esc } from "./text";
+import { TRANSMIT } from "./mediumBinding";
+
+// The CommPattern's transmit, the event that serialises the packet.
+const TRANSMIT_EVENT = TRANSMIT;
 
 // A relational image, in either of the two spellings the corpus uses.
 //
@@ -149,10 +153,44 @@ export function chosenAtCreation(
   return out;
 }
 
-interface Param { name: string; cppType: string; }
-interface Plan {
+export interface Param { name: string; cppType: string; }
+
+/**
+ * A guard clause the BINDER's own statements already make true, recorded where the
+ * binder emits those statements (binderDischarge.ts reads these; nothing here
+ * removes anything).
+ *
+ * `guard` is the C++ guard those statements establish, DERIVED from the emitted
+ * binder line (`T p = E;` establishes `p == E`; `set<Acc>(v)` establishes
+ * `v == pktOf(p)->get<Acc>()`; ...), never typed in by event or protocol name.
+ * `after` is how many binder lines existed once the establishing statement was
+ * pushed, so a later statement that could undo it is detectable.
+ */
+export type DischargeKind =
+  | "enumerated"          // x ∈ S ∖ Q: the binder loops over S and skips Q
+  | "source-stamp"        // q = g(p) on a packet the binder mints: the binder stamps g(p)
+  | "type-stamp"          // type(p) = TAG on a minted packet: the binder stamps the tag
+  | "determined-image"    // d = ran({p} ◁ F): the binder reads d off the packet's own field
+  | "determined-constant" // d = C: the binder initialises d to C
+  | "determined-function" // s = F(x) ± n: the binder computes s from the same expression
+  | "function-domain";    // x ∈ dom(F): the binder skips a candidate whose key is absent
+export interface Discharge {
+  kind: DischargeKind;
+  /** The Event-B clause (one conjunct of a guard). */
+  clause: string;
+  /** The C++ guard the binder's statements establish. */
+  guard: string;
+  /** Binder-line count once the establishing statement was pushed. */
+  after: number;
+}
+
+export interface Plan {
   label: string;
   params: Param[];
+  /** Packets this binder MINTS (`newPktId()`): a plan with any is a creating event's. */
+  mints?: string[];
+  /** Guard clauses the binder's own statements satisfy. */
+  discharges?: Discharge[];
   lines: string[];      // setup, in dependency order
   rollback: string[];   // undo of anything synthesised
   ok: boolean;
@@ -204,7 +242,7 @@ function signatures(cc: string, cls: string): Map<string, { params: Param[]; met
  * through three functions to reach here, and at ten arguments an extra one is
  * added by counting commas. They are one thing: the context a plan is made in.
  */
-interface PlanContext {
+export interface PlanContext {
   carriers: Set<string>;
   enc: (id: string) => string | undefined;
   nestedVars: Set<string>;
@@ -227,10 +265,16 @@ interface PlanContext {
    * below read them as `f.at({a, b})`.
    */
   pairKeyed: Set<string>;
+  /**
+   * Do not repeat a packet's chunk-exists test once the binder has established it
+   * (Phase 6, B1). Structure 4 only: structure 3's binders stay as measured (O1).
+   */
+  provenChunks?: boolean;
 }
 
-function planFor(label: string, params: Param[], guards: string[], ctx: PlanContext): Plan {
-  const { carriers, enc, nestedVars, pktField, leaves, nodeFields, senderField, pairKeyed } = ctx;
+export function planFor(label: string, params: Param[], guards: string[], ctx: PlanContext): Plan {
+  const { carriers, enc, nestedVars, pktField, leaves, nodeFields, senderField, pairKeyed,
+    provenChunks = false } = ctx;
   const clauses = guards.flatMap((g) => splitConjuncts(g));
   const lines: string[] = [];
   const rollback: string[] = [];
@@ -240,6 +284,12 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
   // a minted packet is a read of a default, not of data -- see the node-valued
   // branch below.
   const minted = new Set<string>();
+  // Guard clauses this binder's own statements satisfy (see Discharge). Recorded
+  // beside the statement that satisfies them; a clause no branch below claims is
+  // never listed, so a guard the binder did not discharge cannot be removed.
+  const discharges: Discharge[] = [];
+  const discharge = (kind: DischargeKind, clause: string, guard: string) =>
+    discharges.push({ kind, clause: clause.trim(), guard, after: lines.length });
   // Inside a loop an unmet precondition must skip this candidate, not abandon
   // the whole event -- returning would silently stop at the first bad one.
   let depth = 0;
@@ -270,6 +320,25 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
   // synthesised by that point.
   const bail = () => `{ ${rollback.map((r) => r.trim()).join(" ")}${rollback.length ? " " : ""}`
     + `${depth > 0 ? "continue;" : "return false;"} }`;
+  // ⚠ THE PACKETS WHOSE CHUNK THIS BINDER HAS ALREADY PROVEN TO EXIST (Phase 6, B1).
+  //
+  // A read off a packet is guarded by `pktStore.count(p) == 0`, and the same packet was
+  // being tested again for every further field read. The test is redundant on exactly
+  // three grounds, each a fact about the lines already emitted and none about an event:
+  //   - the line above tested it and the binder's lines are straight-line code, so
+  //     nothing can have erased the entry in between (the only `pktStore.erase` a binder
+  //     emits is a rollback, and a rollback leaves the candidate);
+  //   - the binder MINTED it: `newPktId()` is `ensurePkt(id)`, so the entry exists;
+  //   - the binder is enumerating `pktStore` itself and has just taken the key from the
+  //     entry it is on.
+  // A packet this binder has not proven is tested exactly as before, and with
+  // `provenChunks` off nothing is skipped.
+  const chunkKnown = new Set<string>();
+  const needChunk = (x: string) => {
+    if (provenChunks && chunkKnown.has(x)) return;
+    lines.push(`    if (pktStore.count(${x}) == 0) ${bail()}`);
+    chunkKnown.add(x);
+  };
   const known = (expr: string) =>
     (expr.match(/[A-Za-z_]\w*/g) ?? []).every((t) => !params.some((p) => p.name === t) || resolved.has(t));
 
@@ -302,6 +371,15 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
       if (eq) return eq[1];
       const mem = new RegExp(`^type\\(\\s*${p}\\s*\\)\\s*∈\\s*(\\w+)$`).exec(c.trim());
       if (mem && leaves.has(mem[1])) return mem[1];
+    }
+    return undefined;
+  };
+  // The clause that pins a tag by EQUALITY (`type(p) = TAG`): the stamp makes exactly
+  // that true. The membership spelling is not recorded as discharged.
+  const typeEquality = (p: string): { tag: string; clause: string } | undefined => {
+    for (const c of clauses) {
+      const eq = new RegExp(`^type\\(\\s*${p}\\s*\\)\\s*=\\s*(\\w+)$`).exec(c.trim());
+      if (eq) return { tag: eq[1], clause: c };
     }
     return undefined;
   };
@@ -421,7 +499,12 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
         // is the same trap as in the construction branch below, and it is what
         // stopped find_neighbours firing even once it became schedulable.
         const acc = pktField.get(f);
-        if (acc && f === senderField) {
+        // ⚠ EXCEPT IN THE TRANSMIT. The network pair's send_down reads the
+        // sender field to serialise it (`fwdr = pktFwdr(pkt)`), and what it
+        // must read is the stamp this node's own start_tx just put there, not
+        // the previous hop: bound from deliveredBy, the guard never held on a
+        // forwarded packet, so a node would never rebroadcast.
+        if (acc && f === senderField && label !== TRANSMIT_EVENT) {
           // ⚠ THE FORWARDER IS A PROPERTY OF THE DELIVERY, NOT OF THE PACKET,
           // so it is read from what the ARRIVAL recorded and not off the shared
           // chunk. This module processes a delivery lazily -- the publication
@@ -432,15 +515,20 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
           // own `x`; the model names this one too, as send_up's `x`.
           // The chunk is the fallback, for a packet this node created itself
           // and was never delivered.
-          lines.push(`    if (pktStore.count(${x}) == 0) ${bail()}`);
+          needChunk(x);
           lines.push(`    ${par.cppType} ${p} = ${DELIVERED_BY}.count(${x}) > 0`
             + ` ? ${DELIVERED_BY}.at(${x}) : pktOf(${x})->get${acc}()${arith};`);
         } else if (acc) {
-          lines.push(`    if (pktStore.count(${x}) == 0) ${bail()}`);
+          needChunk(x);
           lines.push(`    ${par.cppType} ${p} = pktOf(${x})->get${acc}()${arith};`);
         } else {
           lines.push(`    if (${f}.count(${x}) == 0) ${bail()}`);
+          // The binder's own domain test: `x ∈ dom(F)` is what it just checked.
+          const domClause = clauses.find((c) =>
+            new RegExp(`^${x}\\s*∈\\s*dom\\(\\s*${f}\\s*\\)$`).test(c.trim()));
+          if (domClause) discharge("function-domain", domClause, `${f}.count(${x}) > 0`);
           lines.push(`    ${par.cppType} ${p} = ${f}.at(${x})${arith};`);
+          discharge("determined-function", fn[0], `${p} == ${f}.at(${x})${arith}`);
         }
         resolved.add(p); progress = true; continue;
       }
@@ -510,8 +598,10 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
           // domain check fail on every candidate and `creatingControlPacket`
           // fired zero times while looking perfectly schedulable -- the same
           // two-storage trap as the 2026-09-08 `type(pkt)` defect.
-          lines.push(`    if (pktStore.count(${img.x}) == 0) ${bail()}`);
+          needChunk(img.x);
           lines.push(`    ${par.cppType} ${p} = pktOf(${img.x})->get${imgAcc}();`);
+          const imgClause = clauses.find((c) => relationalImageOf(c, p) !== null);
+          if (imgClause) discharge("determined-image", imgClause, `${p} == pktOf(${img.x})->get${imgAcc}()`);
         } else {
           // `.at` throws on a missing key, and an Event-B guard is an unordered
           // conjunction, so the domain check cannot be assumed to precede it.
@@ -524,6 +614,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
       const bare = clauses.map((c) => new RegExp(`^${p}\\s*=\\s*(\\w+)$`).exec(c.trim())).find(Boolean);
       if (bare && known(bare[1])) {
         lines.push(`    ${par.cppType} ${p} = ${bare[1]};`);
+        discharge("determined-constant", bare[0], `${p} == ${bare[1]}`);
         resolved.add(p); progress = true; continue;
       }
       // fresh packet
@@ -562,6 +653,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
         }
         lines.push(`    ${par.cppType} ${p} = newPktId();`);
         minted.add(p);
+        chunkKnown.add(p);   // newPktId() is ensurePkt(id): the entry exists
         rollback.push(`    pktStore.erase(${p});`);
         const tag = typeOf(p);
         // The chunk, and only the chunk. The context map `type` is the other
@@ -570,7 +662,12 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
         // since a packet off the wire has a chunk and no map entry. TYPE-CMP /
         // TYPE-MEM (mediumRules.ts) now read the chunk everywhere, so there is
         // one storage again and nothing to keep in step.
-        if (tag) { lines.push(`    ensurePkt(${p})->setType(PktType::${tag});`); stamps = tag; }
+        if (tag) {
+          lines.push(`    ensurePkt(${p})->setType(PktType::${tag});`); stamps = tag;
+          // Only the equality spelling is what the stamp makes true word for word.
+          const te = typeEquality(p);
+          if (te && te.tag === tag) discharge("type-stamp", te.clause, `pktOf(${p})->getType() == PktType::${tag}`);
+        }
         // Any `q = g(p)` guard over an already-known q is satisfied by
         // construction too -- the model is describing the packet being made.
         for (const c of clauses) {
@@ -583,6 +680,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
             const acc = pktField.get(m[2]);
             if (acc) {
               lines.push(`    ensurePkt(${p})->set${acc}(${m[1]});`);
+              discharge("source-stamp", c, `${m[1]} == pktOf(${p})->get${acc}()`);
             } else {
               lines.push(`    ${m[2]}[${p}] = ${m[1]};`);
               rollback.push(`    ${m[2]}.erase(${p});`);
@@ -691,6 +789,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
           lines.push(`    if (_pf_${p}.second == nullptr`
             + ` || _pf_${p}.second->get${pktField.get(f)!}() != ${v}) continue;`);
           lines.push(`    ${par.cppType} ${p} = _pf_${p}.first;`);
+          chunkKnown.add(p);   // the key of the registry entry this iteration is on
           resolved.add(p); progress = true; continue;
         }
       }
@@ -718,6 +817,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
       if (inDiff && carriers.has(inDiff[1]) && inDiff[1] !== "PKT") {
         lines.push(`    for (${par.cppType} ${p} : ${inDiff[1]}) {`); depth++;
         lines.push(`    if (${inDiff[2]}.count(${p}) > 0) continue;`);
+        discharge("enumerated", inDiff[0], `${inDiff[1]}.count(${p}) > 0 && !(${inDiff[2]}.count(${p}) > 0)`);
         resolved.add(p); progress = true; continue;
       }
       // enumerated over a finite carrier
@@ -785,7 +885,7 @@ function planFor(label: string, params: Param[], guards: string[], ctx: PlanCont
 
   const missing = params.filter((p) => !resolved.has(p.name)).map((p) => p.name);
   return missing.length === 0
-    ? { label, params, lines, rollback, ok: true, stamps }
+    ? { label, params, lines, rollback, ok: true, stamps, mints: [...minted], discharges }
     : { label, params, lines, rollback, ok: false, why: `no binding for ${missing.join(", ")}` };
 }
 
@@ -840,15 +940,17 @@ export interface SchedulerOptions {
    * 4 only (O1): structure 3 keeps its round as measured.
    */
   countOnArrival?: boolean;
+  /** See PlanContext.provenChunks. Structure 4 only. */
+  provenChunks?: boolean;
 }
 
-function emitScheduler(model: EncodedMachine, cls: string, cc: string, fields: PacketField[],
-  // Leaves of the emitted packet-type lattice, read off the header -- see typeOf.
+/**
+ * The plan of every event the scheduler could bind, exactly as emitScheduler plans them.
+ * Exported so a later pass can ask what a binder discharges without re-deriving the plans.
+ */
+export function planEvents(model: EncodedMachine, cls: string, cc: string, fields: PacketField[],
   leaves: ReadonlySet<string>,
-  {
-    notScheduled = new Map(), carrierSets = new Set(), deliveryLabels = [], neverRuns = new Set(),
-    arrivalEvents = [], senderField = null, drain = false, countOnArrival = false,
-  }: SchedulerOptions): { decls: string; defs: string } {
+  { notScheduled = new Map(), carrierSets = new Set(), senderField = null, provenChunks = false }: SchedulerOptions): Plan[] {
   // The accessor SUFFIX, from the one place that defines accessor names.
   const pktField = new Map(fields.map((f) => [f.ebName, getterOf(f).slice("get".length)]));
   // Two-level tables, from nestedMap.ts's own detector rather than a second
@@ -880,7 +982,7 @@ function emitScheduler(model: EncodedMachine, cls: string, cc: string, fields: P
     // From the model's own `∈ PKT → ND`, via PacketField.cppType -- the same
     // derivation the chunk's field type comes from, asked once here.
     nodeFields: new Set(fields.filter((f) => f.cppType === "Node").map((f) => f.ebName)),
-    senderField: senderField ? senderField.ebName : null, pairKeyed,
+    senderField: senderField ? senderField.ebName : null, pairKeyed, provenChunks,
   };
   const plans: Plan[] = [];
   for (const ev of model.events) {
@@ -898,6 +1000,18 @@ function emitScheduler(model: EncodedMachine, cls: string, cc: string, fields: P
     plan.method = sig.method;
     plans.push(plan);
   }
+
+  return plans;
+}
+
+function emitScheduler(model: EncodedMachine, cls: string, cc: string, fields: PacketField[],
+  // Leaves of the emitted packet-type lattice, read off the header -- see typeOf.
+  leaves: ReadonlySet<string>,
+  {
+    notScheduled = new Map(), carrierSets = new Set(), deliveryLabels = [], neverRuns = new Set(),
+    arrivalEvents = [], senderField = null, drain = false, countOnArrival = false, provenChunks = false,
+  }: SchedulerOptions): { decls: string; defs: string } {
+  const plans = planEvents(model, cls, cc, fields, leaves, { notScheduled, carrierSets, senderField, provenChunks });
 
   const schedulable = plans.filter((p) => p.ok);
   const skippedPlans = plans.filter((p) => !p.ok);

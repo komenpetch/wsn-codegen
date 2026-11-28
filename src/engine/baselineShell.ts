@@ -91,14 +91,19 @@ export const AODV_EVENTS: Readonly<Record<string, { name: string; line: number; 
   create_rreqPkt: { name: "createRREQ", line: 374 },
 };
 
-// The DSR split's baseline is the Final Report's MiXiM DSRRoute, printed only
-// in part (Fig 6.9-6.11, printed p.48-50; the v4 DSR plan Q4). It names
-// sendRREQ() as what sends an RREQ (the text above Fig 6.9, p.48); it prints no
-// name for the timer's job, the per-type reception (inline in handleLowerMsg's
-// switch) or the RREQ's creation, so those keep their regular names. `line` is
-// the printed page here. The RREP and RRER are the DSR test code's.
+// The DSR split's baseline is DSR-UU, the Uppsala implementation of DSR
+// (dsr-uu/ in the inetmanet-4.x fork; design/V4_DSR_UU_Plan.md section 5, which
+// replaced the Final Report's one printed name, sendRREQ). `line` is the
+// function's first line in the unmodified dsr-rreq.cc. As with AODV, only the
+// RREQ path the generated module runs is named after it: the DSR test code
+// sends and handles RREPs itself. DSR-UU creates the request inside
+// dsr_rreq_send, so the creating event keeps its Event-B name.
 export const DSR_LEAVES: Readonly<Record<string, LeafNames>> = {
-  RREQ: { send: { name: "sendRREQ", line: 48 } },
+  RREQ: {
+    timer: { name: "dsr_rreq_route_discovery", line: 273 },
+    send: { name: "dsr_rreq_send", line: 458 },
+    receive: { name: "dsr_rreq_opt_recv", line: 524 },
+  },
 };
 
 export type EventTable = { events: Readonly<Record<string, { name: string; line: number; binder?: string }>>;
@@ -129,12 +134,12 @@ export const TAG_NAMES: BaselineNames = {
   events: [MINTROUTE_TABLE, AODV_TABLE],
 };
 
-// DSR's split has AODV's tags, so it needs its own: the Final Report's names
-// for the RREQ, MintRoute's for the shared neighbour-table events (as AODV's
-// does, the AODV plan Q23) and none of INET AODV's: `create_rreqPkt` stays.
+// DSR's split has AODV's tags, so it needs its own: DSR-UU's names for the
+// RREQ, MintRoute's for the shared neighbour-table events (as AODV's does, the
+// AODV plan Q23) and none of INET AODV's: `create_rreqPkt` stays.
 export const DSR_NAMES: BaselineNames = {
   leaves: DSR_LEAVES,
-  cite: (page: number) => `// The Final Report's name for it (printed p.${page}, the text above Fig 6.9).\n`,
+  cite: (line: number) => `// DSR-UU's name for it (dsr-rreq.cc:${line}).\n`,
   events: [MINTROUTE_TABLE],
 };
 
@@ -414,7 +419,7 @@ function installCounters(t: Texts, cls: string, tags: string[]): Texts {
 /**
  * The packet types' methods under the baseline's names where the table gives
  * them (`names.leaves`: AODV_LEAVES in TAG_NAMES, the v4 AODV plan Q19;
- * DSR_LEAVES in DSR_NAMES, the v4 DSR plan Q4). Last, so every pass above has written what it renames:
+ * DSR_LEAVES in DSR_NAMES, the DSR-UU plan section 5). Last, so every pass above has written what it renames:
  * the declarations, the definitions (each with a provenance line), the timer's
  * call, the transmit dispatch's case and the arrival's case. Loud if an anchor
  * is missing or an old name survives.
@@ -464,8 +469,8 @@ export function installLeafNames(t: Texts, cls: string, tags: string[],
         where("receive, dispatch"));
     }
     // The timer's target and the transmit share one name, `send<Leaf>Broadcast`,
-    // as two overloads. Renamed together (AODV), no use of the name may survive;
-    // renamed alone (DSR renames only the transmit), only that overload's.
+    // as two overloads. Renamed together (AODV, DSR), no use of the name may survive;
+    // renamed alone (a table naming only one of them), only that overload's.
     const gone: { what: string; re: RegExp }[] = [];
     if (leaf.timer && leaf.send) gone.push({ what: send, re: new RegExp(`\\b${send}\\b`) });
     else {

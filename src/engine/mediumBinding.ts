@@ -54,8 +54,10 @@ import { deserialiseFieldsOf, arrivalPacketSetsOf, receiveEventsOf } from "./pac
 // receive structures (codeEmitter.ts) -- and everything else is derived from
 // what those two events read and write.
 
-const TRANSMIT = "send_down";
-const DELIVER = "send_up";
+export const TRANSMIT = "send_down";
+export const DELIVER = "send_up";
+/** The CommPattern pair, the two labels a medium is read from. */
+export const COMMPATTERN_PAIR: readonly string[] = [TRANSMIT, DELIVER];
 
 export interface MediumPlan {
   transmit: string;
@@ -109,6 +111,27 @@ function packetParamOf(ev: FlatEvent, fields: PacketField[]): string | undefined
       if (m) return m[1];
     }
   }
+  return undefined;
+}
+
+/**
+ * The DELIVERY event's packet parameter. A delivery that restores the node's
+ * fields names it in the restore action (packetParamOf), and that answer is
+ * kept whenever it exists, so a model that restores (M4Wsn, M6Wsn) binds as
+ * before. The network pair's copy-only send_up (structure 4's uM6, design §4,
+ * option (i)) restores nothing; it names the packet only where it reads back a
+ * wire copy the transmit staged, `q = vX(pkt)`, so that is the fallback, and
+ * only for the transmit's own wire copies.
+ */
+export function deliveryPacketParamOf(rx: FlatEvent, fields: PacketField[],
+  wire: readonly string[]): string | undefined {
+  const restored = packetParamOf(rx, fields);
+  if (restored) return restored;
+  for (const v of wire)
+    for (const c of conj(rx)) {
+      const m = new RegExp(`^\\w+\\s*=\\s*${v}\\(\\s*(\\w+)\\s*\\)$`).exec(c);
+      if (m) return m[1];
+    }
   return undefined;
 }
 
@@ -190,6 +213,13 @@ export type MediumCore = {
 export const modelHasMedium = (model: EncodedMachine, pm: PacketModel): boolean =>
   mediumCore(model, pm) !== null;
 
+// The events the simulator realises in a model with a medium (the delivery
+// event, and every event whose whole effect is on the propagation variable),
+// or null when the model has none. The same derivation planMedium uses, for a
+// caller that must know them before anything is emitted.
+export const eventsRealisedByMedium = (model: EncodedMachine, pm: PacketModel): ReadonlySet<string> | null =>
+  mediumCore(model, pm)?.realisedByMedium ?? null;
+
 function mediumCore(model: EncodedMachine, pm: PacketModel): MediumCore | null {
   const tx = model.events.find((e) => e.label === TRANSMIT);
   const rx = model.events.find((e) => e.label === DELIVER);
@@ -198,8 +228,7 @@ function mediumCore(model: EncodedMachine, pm: PacketModel): MediumCore | null {
   const enc = (id: string) => model.encodings.get(id);
 
   const txPkt = packetParamOf(tx, fields);
-  const rxPkt = packetParamOf(rx, fields);
-  if (!txPkt || !rxPkt) return null;
+  if (!txPkt) return null;
 
   // The wire format, read off the transmit event: for each parameter it binds
   // from a packet field (`sno = pktSeqNo(pkt)`) and then stores in a machine
@@ -225,6 +254,10 @@ function mediumCore(model: EncodedMachine, pm: PacketModel): MediumCore | null {
       enc: fields.find((g) => g.ebName === staging) ?? null });
   }
   if (wire.length === 0) return null;              // nothing is serialised: not a medium
+  // The delivery's packet parameter, read after the wire copies, because a
+  // copy-only delivery names it only where it reads one back.
+  const rxPkt = deliveryPacketParamOf(rx, fields, wire.map((w) => w.staging));
+  if (!rxPkt) return null;
 
   // What the delivery event demands of the medium: every `f ↦ pkt ∈ V` guard
   // over a pair-set. An arrival has to make those true, because in the global

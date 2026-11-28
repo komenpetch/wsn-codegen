@@ -87,20 +87,19 @@ export function imageRules(): NetRule[] {
 // The helper, emitted next to the ones the app layer already inlines. Placed by
 // anchoring on inRan rather than at a fixed offset, so it survives changes to
 // the surrounding block.
+export const IMAGE_HELPER_ANCHOR = "template<class R> bool inRan(const R& r, PktId y) {";
+export const IMAGE_HELPER = [
+  "// The relational image R[{x}]: every value x is related to. Returns the set,",
+  "// because the model compares it whole and then iterates it.",
+  "template<class R> std::set<Node> relImage(const R& r, Node x) {",
+  "  std::set<Node> out;",
+  "  for (const auto& p : r) if (p.first == x) out.insert(p.second);",
+  "  return out;",
+  "}",
+].join("\n");
 export function insertImageHelper(tree: GeneratedTree): GeneratedTree {
-  const ANCHOR = "template<class R> bool inRan(const R& r, PktId y) {";
-  const helper = [
-    "// The relational image R[{x}]: every value x is related to. Returns the set,",
-    "// because the model compares it whole and then iterates it.",
-    "template<class R> std::set<Node> relImage(const R& r, Node x) {",
-    "  std::set<Node> out;",
-    "  for (const auto& p : r) if (p.first == x) out.insert(p.second);",
-    "  return out;",
-    "}",
-    ANCHOR,
-  ].join("\n");
   return tree.map((f) =>
-    f.path.endsWith(".h") && f.content.includes(ANCHOR)
-      ? { ...f, content: f.content.replace(ANCHOR, helper) }
+    f.path.endsWith(".h") && f.content.includes(IMAGE_HELPER_ANCHOR)
+      ? { ...f, content: f.content.replace(IMAGE_HELPER_ANCHOR, `${IMAGE_HELPER}\n${IMAGE_HELPER_ANCHOR}`) }
       : f);
 }

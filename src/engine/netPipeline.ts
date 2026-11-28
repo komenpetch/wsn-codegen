@@ -13,10 +13,13 @@ import { addMissingPacketTypeConstants, fixNonLeafSetConstants, fixSetTypedParam
   stripDeadPacketFieldMaps } from "./postEmit";
 import { flatten } from "./flattener";
 import { resolveEncodings } from "./encodingResolver";
-import { emit } from "./codeEmitter";
+import { emit, subsetConstants } from "./codeEmitter";
 import { RULES } from "./rules";
 import type { Rule } from "./rules";
 import type { EncodedMachine, GeneratedTree, RawModel } from "./types";
+import { INITIALISATION } from "./types";
+import { translateEvent } from "./ruleEngine";
+import type { GuardClause } from "./sharedGuards";
 import { packetModelFor } from "./packetModel";
 import type { PacketModel } from "./packetModel";
 import { emitPacketClasses, chunkRealisedInits } from "./packetEmitter";
@@ -54,6 +57,24 @@ export interface PacketClassInput {
   name: string;
   pm: PacketModel;
   carriers: Set<string>;
+}
+
+/**
+ * The Event-B clause behind each generated guard of each event, read by translating the events again under
+ * the very rules the module was emitted with (the rule set is installed for this call only, as in
+ * emitWithPacketClasses). It is what sharedGuards.ts uses to say which Event-B condition a shared guard is.
+ */
+export function eventGuardClauses({ raw, model, pm, carriers }: PacketClassInput): Map<string, GuardClause[]> {
+  const subsets = subsetConstants(raw.contexts);
+  return withRules(networkRules(model, pm, carriers), () => {
+    const out = new Map<string, GuardClause[]>();
+    for (const ev of model.events) {
+      if (ev.label === INITIALISATION) continue;
+      const t = translateEvent(ev, model, subsets);
+      out.set(ev.label, t.guards.map((cpp, i) => ({ clause: t.guardClauses[i], cpp })));
+    }
+    return out;
+  });
 }
 
 export function emitWithPacketClasses(

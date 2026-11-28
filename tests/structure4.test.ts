@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { loadProject } from "../scripts/projects";
 import { generateMerged } from "../src/engine/pipeline";
+import { structureProfile } from "../src/engine/structure";
 import { parseModel } from "../src/engine/parser";
 import { flatten } from "../src/engine/flattener";
 import { resolveEncodings } from "../src/engine/encodingResolver";
@@ -9,6 +10,7 @@ import { patternExtensionFor } from "../src/engine/patternExtension";
 import { networkRules, withRules } from "../src/engine/netPipeline";
 import { translateEvent } from "../src/engine/ruleEngine";
 import { carrierSetsOf } from "../src/engine/text";
+import { simplifyGuardText, typeFactsOf } from "../src/engine/guardChains";
 import { MINTROUTE_LEAVES, AODV_LEAVES, AODV_EVENTS } from "../src/engine/baselineShell";
 
 // Structure 4 = structure 3 plus the next-hop design (design/NextHop_Extension_Draft.md,
@@ -26,6 +28,18 @@ import { MINTROUTE_LEAVES, AODV_LEAVES, AODV_EVENTS } from "../src/engine/baseli
 // events by role (creating, transmit, receive, enabling, drain), and an operation
 // has none, so it enters with the table classes (§6 item 2).
 const files = () => loadProject("AppLayer");
+// Structure 4 with Phase 6 stages 1 to 3 switched off (phase6Stage1.test.ts pins what it does). The
+// comparison with structure 3 in this file is about what the NEXT-HOP design changed, and the
+// stage-1 text changes (a binder's repeated chunk tests, the map-of-sets helper calls) are in
+// methods the design did not touch; the profile is the structure's own and is restored.
+const STAGE1 = ["provenChunks", "eraseEntryHelper", "inMapOfSetsHelper", "omitUnusedHelpers", "sharedGuardRuns", "binderSkeleton"] as const;
+const generateV4WithoutStage1 = (routing?: Parameters<typeof generateMerged>[5]) => {
+  const profile = structureProfile(4) as unknown as Record<string, boolean>;
+  const saved = STAGE1.map((f) => profile[f]);
+  STAGE1.forEach((f) => { profile[f] = false; });
+  try { return generateMerged(files(), undefined, 4, undefined, true, routing); }
+  finally { STAGE1.forEach((f, i) => { profile[f] = saved[i]; }); }
+};
 const byPath = (tree: { path: string; content: string }[]) =>
   Object.fromEntries(tree.map((f) => [f.path, f.content]));
 
@@ -76,8 +90,13 @@ const STAMP = [
 describe("structure 4", () => {
   for (const routing of [undefined, "aodv"] as const) {
     describe(`routing: ${routing ?? "default (flooding)"}`, () => {
-      const v3 = byPath(generateMerged(files(), undefined, 3, undefined, true, routing));
-      const v4 = regularNames(byPath(generateMerged(files(), undefined, 4, undefined, true, routing)));
+      // Structure 4 also drops the checks an earlier guard already settled
+      // (guardChains.ts; guardChains.test.ts pins what goes). Structure 3 gets the
+      // same pass here, so this file keeps comparing what the NEXT-HOP design
+      // changed: a difference that is anything but that still fails.
+      const v3raw = byPath(generateMerged(files(), undefined, 3, undefined, true, routing));
+      const v3: Record<string, string> = { ...v3raw, "EbWsn.cc": simplifyGuardText(v3raw["EbWsn.cc"], typeFactsOf(v3raw["EbWsn.h"])).text };
+      const v4 = regularNames(byPath(generateV4WithoutStage1(routing)));
       const m3 = methods(v3["EbWsn.cc"]), m4 = methods(v4["EbWsn.cc"]);
       // The control creating events, named by this routing's leaves.
       const controlCreating = [...m4.keys()].filter((n) => /^create_\w+Pkt$/.test(n) && n !== "create_dataPkt");
@@ -107,15 +126,23 @@ describe("structure 4", () => {
         expect([...m3.keys()].filter((n) => !m4.has(n)).sort()).toEqual(
           ["add_newEntry", "publishOneHopRoutes", "runEnabledEvents", "start_tx_otherPkt",
             "try_start_tx_otherPkt", "update_nbr"]);
+        // find_neighbours comes with the network pair (uM6), emitted and never
+        // scheduled; networkPair.test.ts pins it and the pair's methods.
+        // The four arrival helpers are structure 4's arrival split into one helper
+        // per job (arrivalSplit.ts); arrivalSplit.test.ts pins what each holds.
         expect([...m4.keys()].filter((n) => !m3.has(n)).sort()).toEqual(
-          ["create_dataPkt", ...DATA_RECEPTIONS, "findOrCreateEntry", "newEntry",
+          ["copyWireToLocal", "deliverToModel", "isOwnEcho", "learnSenderAddress",
+            "create_dataPkt", ...DATA_RECEPTIONS, "findOrCreateEntry", "find_neighbours", "newEntry",
             ...tags.map(onReceiveOf), "publishRoutes", "start_tx_dataPkt_bct", "start_tx_dataPkt_fwd",
             "try_start_tx_dataPkt_bct", "try_start_tx_dataPkt_fwd", "updateNbrCounters"].sort());
         // Every control leaf's send gains a no-argument overload (D16 piece 2);
         // finish changes only where the table has the routing's leaves (piece 1).
+        // The network pair (uM6) changes sendDown and its scheduler try_send_down
+        // (they gain the wire fields); handleLowerPacket was already listed.
+        // networkPair.test.ts pins what changed in each.
         expect([...m4.keys()].filter((n) => m3.has(n) && m3.get(n) !== m4.get(n)).sort()).toEqual(
           ["EbWsn", "handleLowerPacket", "handleSelfMessage", "initialize", "runDeliveryEvents",
-            "sendDataBroadcast", ...controlCreating, ...tags.map(sendOf),
+            "sendDataBroadcast", "sendDown", "try_send_down", ...controlCreating, ...tags.map(sendOf),
             ...(baselineLeaves.length ? ["finish"] : [])].sort());
       });
 
@@ -133,7 +160,7 @@ describe("structure 4", () => {
         const r4 = m4.get("runDeliveryEvents")!, r3 = m3.get("runDeliveryEvents")!;
         const add4 = at(r4, "// add_newEntry -- run by the reception");
         const upd4 = at(r4, "// update_nbr -- run by the reception");
-        expect(at(r4, "if (try_receive_dup_controlPkt()) _any = true;")).toBeLessThan(add4);
+        expect(at(r4, "_any |= try_receive_dup_controlPkt();")).toBeLessThan(add4);
         expect(add4).toBeLessThan(upd4);
         for (const later of ["try_send_down()", "try_fwdr_receive_pkt()", "try_final_tx_pkt()",
           "try_start_tx_controlPkt()"])
@@ -141,10 +168,12 @@ describe("structure 4", () => {
         // Structure 3 keeps its round as measured (O1): the drains last.
         expect(at(r3, "// update_nbr -- run by the reception")).toBeGreaterThan(at(r3, "try_start_tx_controlPkt()"));
         // The move is the whole change: the same lines, in another order.
-        expect(r4.split("\n").filter((l) => /^\s+if \(try_\w+\(\)\) _any = true;$/.test(l)).sort())
+        // (structure 4 accumulates the flag, `_any |= f();`; structure 3 keeps `if (f()) _any = true;`)
+        expect(r4.split("\n").filter((l) => /^\s+_any \|= try_\w+\(\);$/.test(l)).sort())
           .toEqual(r3.split("\n").filter((l) => /^\s+if \(try_\w+\(\)\) _any = true;$/.test(l))
-            .map((l) => l.replace("try_start_tx_otherPkt", "try_start_tx_dataPkt_bct")).concat(
-              ["        if (try_start_tx_dataPkt_fwd()) _any = true;"]).sort());
+            .map((l) => l.replace("try_start_tx_otherPkt", "try_start_tx_dataPkt_bct"))
+            .map((l) => l.replace(/^(\s+)if \((try_\w+\(\))\) _any = true;$/, "$1_any |= $2;")).concat(
+              ["        _any |= try_start_tx_dataPkt_fwd();"]).sort());
       });
 
       // D16 piece 2 (user, 2026-10-12, Q1 = a, Q2 = a): one timer per packet
@@ -239,7 +268,7 @@ describe("structure 4", () => {
         expect(m4.get("findOrCreateEntry")).toContain(
           "    if (newEntry(x, y)) { firedCount[\"add_newEntry\"]++; return true; }\n");
         const drain = m4.get("runDeliveryEvents")!;
-        expect(drain).toContain("        if (findOrCreateEntry()) _any = true;\n");
+        expect(drain).toContain("        _any |= findOrCreateEntry();\n");
         expect(drain).toContain("if (updateNbrCounters(x, y, sNo, delta, pkt)) { firedCount[\"update_nbr\"]++;");
         expect(drain).not.toMatch(/\b(add_newEntry|update_nbr)\(/);
         // The arrival ends in MintRoute's dispatch: one case per timed type.
@@ -257,16 +286,30 @@ describe("structure 4", () => {
 
       it("§4.1: each control creating event gains exactly the BROADCAST stamp", () => {
         for (const n of controlCreating) {
-          expect(added(m3.get(n)!, m4.get(n)!)).toEqual(STAMP);
-          expect(removed(m3.get(n)!, m4.get(n)!)).toEqual([]);
+          // The only other difference is the note that names what the binder establishes.
+          expect(added(m3.get(n)!, m4.get(n)!).filter((l) => !l.includes("Established by the binder")))
+            .toEqual(STAMP);
+          // And the seven guards its binder makes true (Phase 5, binderDischarge.test.ts proves why).
+          const tag = /^create_(\w+)Pkt$/.exec(n)![1];
+          expect(removed(m3.get(n)!, m4.get(n)!).sort()).toEqual([
+            "    if (!((ND.count(x) > 0 && !(Dests.count(x) > 0))))",
+            "    if (!(x == pktOf(pkt)->getInitialSrcAddr()))",
+            "    if (!((des == pktOf(pkt)->getFinalDestAddr())))",
+            "    if (!(data == CTL_VAL))",
+            `    if (!((pktOf(pkt)->getType() == PktType::${tag.toUpperCase()})))`,
+            `    if (!(${tag}SeqNo.count(x) > 0))`,
+            `    if (!((sno == ${tag}SeqNo.at(x) + 1)))`,
+          ].sort());
         }
       });
 
       it("D15: the route entries are a set of node pairs with a next hop per entry, cleared at construction", () => {
         expect(v4["EbWsn.h"]).toContain("    std::set<std::pair<Node, Node>> routeTbl;");
         expect(v4["EbWsn.h"]).toMatch(/^ {4}std::map<std::pair<Node, Node>, Node> nextHop;/m);
+        // The network pair's medium (uM6) is cleared at construction too.
         expect(added(m3.get("EbWsn")!, m4.get("EbWsn")!)).toEqual(
-          ["    routeTbl.clear();", "    nextHop.clear();"]);
+          ["    routeTbl.clear();", "    nextHop.clear();", "    channel.clear();",
+            "    envNeighbours.clear();", "    vPktFwdr.clear();", "    vPktData.clear();"]);
         expect(v4["EbWsn.h"]).not.toContain("validRoutes");
       });
 
@@ -281,7 +324,7 @@ describe("structure 4", () => {
         // 2), so routeTbl has a filler and _fwd is scheduled. It never fires in
         // v4: no data packet exists (D10).
         expect(v4["EbWsn.h"]).not.toContain("// not scheduled: start_tx_dataPkt_fwd");
-        expect(m4.get("runDeliveryEvents")).toContain("if (try_start_tx_dataPkt_fwd()) _any = true;");
+        expect(m4.get("runDeliveryEvents")).toContain("_any |= try_start_tx_dataPkt_fwd();");
       });
 
       it("D9: both data receptions are emitted and reported as not scheduled until DATA exists", () => {
@@ -291,7 +334,10 @@ describe("structure 4", () => {
       });
 
       it("the arrival carries the packet next hop off the wire", () => {
-        const a = added(m3.get("handleLowerPacket")!, m4.get("handleLowerPacket")!);
+        // Structure 4's deserialisation sits in the arrival's copyWireToLocal helper
+        // (arrivalSplit.ts), so the arrival is read with it.
+        const a = added(m3.get("handleLowerPacket")!,
+          m4.get("handleLowerPacket")! + "\n" + m4.get("copyWireToLocal")!);
         expect(a).toContain("    _local->setPktNextHop(_wire->getPktNextHop());");
         expect(a).toContain("    live_pktNextHop.insert(_pkt);");
       });

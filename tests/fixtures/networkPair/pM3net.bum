@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<org.eventb.core.machineFile org.eventb.core.configuration="org.eventb.core.fwd" version="5">
+   <org.eventb.core.refinesMachine name="ref1" org.eventb.core.target="pM3"/>
+   <org.eventb.core.seesContext name="sees1" org.eventb.core.target="C1"/>
+   <org.eventb.core.variable name="v1" org.eventb.core.identifier="channel"/>
+   <org.eventb.core.variable name="v2" org.eventb.core.identifier="envNeighbours"/>
+   <org.eventb.core.variable name="v3" org.eventb.core.identifier="vPktFwdr"/>
+   <org.eventb.core.variable name="v4" org.eventb.core.identifier="vPktData"/>
+   <org.eventb.core.invariant name="i1" org.eventb.core.label="inv_n1" org.eventb.core.predicate="channel ∈ ND ↔ PKT" org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="i2" org.eventb.core.label="inv_n2" org.eventb.core.predicate="envNeighbours ∈ ran(channel) ↔ ND" org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="i3" org.eventb.core.label="inv_n3" org.eventb.core.predicate="vPktFwdr ∈ ran(channel) ⇸ ND" org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="i4" org.eventb.core.label="inv_n4" org.eventb.core.predicate="vPktData ∈ ran(channel) ⇸ ℤ" org.eventb.core.theorem="false"/>
+   <org.eventb.core.event name="e0" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="INITIALISATION">
+      <org.eventb.core.action name="a1" org.eventb.core.label="init_n1" org.eventb.core.assignment="channel ≔ ∅"/>
+      <org.eventb.core.action name="a2" org.eventb.core.label="init_n2" org.eventb.core.assignment="envNeighbours ≔ ∅"/>
+      <org.eventb.core.action name="a3" org.eventb.core.label="init_n3" org.eventb.core.assignment="vPktFwdr ≔ ∅"/>
+      <org.eventb.core.action name="a4" org.eventb.core.label="init_n4" org.eventb.core.assignment="vPktData ≔ ∅"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="e1" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_down">
+      <org.eventb.core.refinesEvent name="r1" org.eventb.core.target="send_down"/>
+      <org.eventb.core.parameter name="p1" org.eventb.core.identifier="fwdr"/>
+      <org.eventb.core.parameter name="p2" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="g1" org.eventb.core.label="gn1" org.eventb.core.predicate="x ↦ pkt ∉ channel" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g2" org.eventb.core.label="gn2" org.eventb.core.predicate="pkt ∈ dom(pktFwdr) ∧ fwdr = pktFwdr(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g3" org.eventb.core.label="gn3" org.eventb.core.predicate="pkt ∈ dom(pktData) ∧ data = pktData(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g4" org.eventb.core.label="gn4" org.eventb.core.predicate="pkt ∉ dom(vPktFwdr)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g5" org.eventb.core.label="gn5" org.eventb.core.predicate="pkt ∉ dom(vPktData)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="b1" org.eventb.core.label="an1" org.eventb.core.assignment="channel ≔ channel ∪ {x ↦ pkt}"/>
+      <org.eventb.core.action name="b2" org.eventb.core.label="an2" org.eventb.core.assignment="vPktFwdr ≔ vPktFwdr ∪ {pkt ↦ fwdr}"/>
+      <org.eventb.core.action name="b3" org.eventb.core.label="an3" org.eventb.core.assignment="vPktData ≔ vPktData ∪ {pkt ↦ data}"/>
+      <org.eventb.core.action name="b4" org.eventb.core.label="an4" org.eventb.core.assignment="pktFwdr ≔ {pkt} ⩤ pktFwdr"/>
+      <org.eventb.core.action name="b5" org.eventb.core.label="an5" org.eventb.core.assignment="pktData ≔ {pkt} ⩤ pktData"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="e2" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_up">
+      <org.eventb.core.refinesEvent name="r2" org.eventb.core.target="send_up"/>
+      <org.eventb.core.parameter name="p3" org.eventb.core.identifier="fwdr"/>
+      <org.eventb.core.parameter name="p4" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="g6" org.eventb.core.label="gn6" org.eventb.core.predicate="x ↦ pkt ∈ channel" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g7" org.eventb.core.label="gn7" org.eventb.core.predicate="nbrs = ran({pkt} ◁ envNeighbours)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g8" org.eventb.core.label="gn8" org.eventb.core.predicate="pkt ∈ dom(vPktFwdr) ∧ fwdr = vPktFwdr(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g9" org.eventb.core.label="gn9" org.eventb.core.predicate="pkt ∈ dom(vPktData) ∧ data = vPktData(pkt)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g10" org.eventb.core.label="gn10" org.eventb.core.predicate="pkt ∉ dom(pktFwdr)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g11" org.eventb.core.label="gn11" org.eventb.core.predicate="pkt ∉ dom(pktData)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="b6" org.eventb.core.label="an6" org.eventb.core.assignment="channel ≔ channel ∖ {x ↦ pkt}"/>
+      <org.eventb.core.action name="b7" org.eventb.core.label="an7" org.eventb.core.assignment="envNeighbours ≔ ∅"/>
+      <org.eventb.core.action name="b8" org.eventb.core.label="an8" org.eventb.core.assignment="vPktFwdr ≔ {pkt} ⩤ vPktFwdr"/>
+      <org.eventb.core.action name="b9" org.eventb.core.label="an9" org.eventb.core.assignment="vPktData ≔ {pkt} ⩤ vPktData"/>
+      <org.eventb.core.action name="b10" org.eventb.core.label="an10" org.eventb.core.assignment="pktFwdr ≔ pktFwdr ∪ {pkt ↦ fwdr}"/>
+      <org.eventb.core.action name="b11" org.eventb.core.label="an11" org.eventb.core.assignment="pktData ≔ pktData ∪ {pkt ↦ data}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="e3" org.eventb.core.convergence="0" org.eventb.core.extended="false" org.eventb.core.label="find_neighbours">
+      <org.eventb.core.parameter name="p5" org.eventb.core.identifier="f"/>
+      <org.eventb.core.parameter name="p6" org.eventb.core.identifier="p"/>
+      <org.eventb.core.parameter name="p7" org.eventb.core.identifier="nbs"/>
+      <org.eventb.core.guard name="g12" org.eventb.core.label="gn12" org.eventb.core.predicate="f ↦ p ∈ channel" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g13" org.eventb.core.label="gn13" org.eventb.core.predicate="nbs ⊆ ND ∧ nbs ≠ ∅" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="g14" org.eventb.core.label="gn14" org.eventb.core.predicate="envNeighbours = ∅" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="b12" org.eventb.core.label="an12" org.eventb.core.assignment="envNeighbours ≔ envNeighbours ∪ ({p} × nbs)"/>
+   </org.eventb.core.event>
+</org.eventb.core.machineFile>

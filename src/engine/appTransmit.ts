@@ -36,7 +36,7 @@ import { broadcastMethodOf, getterOf, setterOf, DELIVERED_BY, BROADCAST_SHAPE } 
 import { headerOf, implOf, mustFind, mustReplace } from "./emitted";
 import { esc } from "./text";
 import { emitLocalIdFor, emitRememberSentPacket, identityMembers } from "./mediumBinding";
-import type { PacketIdentity } from "./mediumBinding";
+import type { PacketIdentity, MediumPlan } from "./mediumBinding";
 import type { ShellKind } from "./nodeIdentity";
 
 // Where the CommPattern merge put SensorApp's transmit inside the model's event.
@@ -196,6 +196,21 @@ function rewriteSendDown(cc: string, once: boolean, drain: readonly string[],
   const end = cc.indexOf("\n    return true;\n}", at);
   if (end < 0)
     throw new Error("appTransmit: the SensorApp transmit block has no closing `return true;`.");
+  // ⚠ THE EVENT'S OWN ACTIONS SIT BETWEEN THE PLACEHOLDER AND `return true;`,
+  // and they are kept. The abstract send_down has none, so nothing was lost
+  // while that was the only one; the network layer's send_down serialises the
+  // packet there (`channel ∪ {x ↦ pkt}` and the wire copies),
+  // and slicing them away left a transmit that put the frame on the air and
+  // changed nothing in the model. They go BEFORE the realisation: an Event-B
+  // event is atomic, and the transmission realises the whole of it (the same
+  // order mediumBinding gives M4Wsn). The block ends at codeEmitter's
+  // `sentCount++;`, its last line (TRANSMIT_BLOCK).
+  const blockEndLine = "\n    sentCount++;";
+  const blockEnd = cc.indexOf(blockEndLine, at);
+  if (blockEnd < 0 || blockEnd > end)
+    throw new Error("appTransmit: the SensorApp transmit block does not end in `sentCount++;` before "
+      + "the method's `return true;`.");
+  const actions = cc.slice(blockEnd + blockEndLine.length, end).split("\n").filter((l) => l !== "");
   return cc.slice(0, at) + [
     "    // The model made this packet; send THAT, not a placeholder payload.",
     "    // (The CommPattern merge put SensorApp's own ByteCountChunk transmit here,",
@@ -223,6 +238,7 @@ function rewriteSendDown(cc: string, once: boolean, drain: readonly string[],
       `    if (!${TX_DONE}.insert({x, pkt}).second)`,
       "        return false;",
     ] : []),
+    ...actions,
     `    ${DISPATCH}(x, pkt);`,
     ...(shell === "application" ? ["    sendSeqNo++;"] : []),
     ...(drain.length ? [
@@ -234,8 +250,14 @@ function rewriteSendDown(cc: string, once: boolean, drain: readonly string[],
       "    // cleanup events guard `pkt ∉ ran(sentDown)`, both die permanently for",
       "    // every packet this node has ever sent.",
       "    //",
-      "    // Safe only because the pair is not this transmit's self-limit: the",
-      "    // record above is. See senderSideDrainOf, which computes that exclusion.",
+      ...(once ? [
+        "    // Safe only because the pair is not this transmit's self-limit: the",
+        "    // record above is. See senderSideDrainOf, which computes that exclusion.",
+      ] : [
+        "    // Safe only because the pair is not this transmit's self-limit: the",
+        "    // model's own `∉` guard above is, and it is not drained. See",
+        "    // senderSideDrainOf, which computes that exclusion.",
+      ]),
       ...drain.map((v) => `    ${v}.erase({x, pkt});`),
     ] : []),
   ].join("\n") + cc.slice(end);
@@ -337,9 +359,61 @@ export interface MediumStaging {
   remove: readonly string[];
 }
 
+/**
+ * The model's own MEDIUM, when it has one: the network layer's send_down /
+ * send_up of the case studies (design/V4_Network_Pair_Design.md §2), read off
+ * the model by planMedium. With it the arrival stages the wire copies the
+ * transmit serialised, says who received the packet through the propagation
+ * variable, and calls the delivery event with every parameter it takes.
+ * Without it the delivery event is the CommPattern's abstract
+ * `send_up(x, pkt, nbrs)` and gets exactly those three.
+ */
+export interface ArrivalMedium {
+  /** The wire copies, each a machine map staged from the arriving chunk. */
+  wire: MediumPlan["wire"];
+  /** The variable the delivery event reads its receivers from (`envNeighbours`). */
+  propagation: string;
+  /** The delivery event's arguments, as planMedium binds them. */
+  args: readonly string[];
+}
+
 function arrival(deliverMethod: string, senderGetter: string,
-  staged: MediumStaging, deserialise: readonly { setter: string; getter: string; live: string }[]): string[] {
+  staged: MediumStaging, deserialise: readonly { setter: string; getter: string; live: string }[],
+  medium?: ArrivalMedium): string[] {
   const pair = "{_f, _pkt}";
+  // ⚠ A wire copy the model types over PKT is an ENC7 field: its home is the
+  // chunk, not a map, and staging it needs a different shape (and a different
+  // undo). No model structure 3/4 carries has one -- MintRoute types its wire
+  // copies over ran(channel), as the bundled pattern does -- so it is refused
+  // rather than emitted half-right.
+  const chunkWire = medium?.wire.filter((w) => w.enc !== null) ?? [];
+  if (chunkWire.length)
+    throw new Error(`The arrival cannot stage ${chunkWire.map((w) => w.staging).join(", ")}: the model `
+      + "types that wire copy over PKT, so it lives on the chunk rather than in a map, and this "
+      + "arrival stages wire copies into maps only. Type the wire copies over ran(channel), as "
+      + "MintRoute does.");
+  const prop = medium?.propagation ?? "";
+  // The wire copies: one machine map per serialised field, written from the
+  // arriving chunk. The flag says whether this arrival created the entry; the
+  // old value is kept so a declined delivery leaves the map exactly as found.
+  const wireStage = (medium?.wire ?? []).flatMap((w) => [
+    `    bool _st_${w.staging} = !${w.staging}.count(_pkt);`,
+    `    auto _was_${w.staging} = _st_${w.staging} ? decltype(${w.staging})::mapped_type{} : ${w.staging}.at(_pkt);`,
+    `    ${w.staging}[_pkt] = _wire->${w.getter}();`,
+  ]);
+  const wireUndo = (medium?.wire ?? []).map((w) =>
+    `        if (_st_${w.staging}) ${w.staging}.erase(_pkt); else ${w.staging}[_pkt] = _was_${w.staging};`);
+  const propStage = medium ? [
+    `    bool _had_${prop} = ${prop}.count(_pkt) > 0;`,
+    `    auto _was_${prop} = _had_${prop} ? ${prop}.at(_pkt) : decltype(${prop})::mapped_type{};`,
+    `    ${prop}[_pkt].clear();`,
+    `    ${prop}[_pkt].insert(myNodeId);`,
+  ] : [];
+  const propUndo = medium
+    ? [`        if (_had_${prop}) ${prop}[_pkt] = _was_${prop}; else ${prop}.erase(_pkt);`] : [];
+  const call = medium
+    ? `${deliverMethod}(${medium.args.join(", ")})`
+    : `${deliverMethod}(_f, _pkt, _nbrs)`;
   // Remember only what was actually CHANGED. Inserting a pair a set already
   // holds changes nothing, so erasing it on the way out would delete state the
   // model owns rather than state this arrival staged.
@@ -407,6 +481,16 @@ function arrival(deliverMethod: string, senderGetter: string,
     // on; see DELIVERED_BY.
     `    ${DELIVERED_BY}[_pkt] = _f;`,
     ...(deserialise.length === 0 ? [] : [
+      ...(medium ? [
+      "    // ⚠ DESERIALISE what the model's own delivery event does not.",
+      "    //",
+      "    // This model's send_up is the network layer's: it reads the packet",
+      "    // back from the wire copies staged below. A field it restores itself",
+      "    // is left to it (it would guard that this node does not hold it yet);",
+      "    // every other field travels on the chunk and no event on a receiving",
+      "    // node writes it, so the arrival copies it here. The copy-only pair",
+      "    // restores none, so that is every field. See deserialiseFieldsOf.",
+      ] : [
       "    // ⚠ DESERIALISE, because the model's own delivery event does not.",
       "    //",
       "    // Event-B keeps a packet's attributes as functions keyed by packet id,",
@@ -420,6 +504,7 @@ function arrival(deliverMethod: string, senderGetter: string,
       "    // So the arrival does it: without this the chunk exists locally while",
       "    // the model considers the packet non-existent, and every carried receive",
       "    // event fails that domain guard. Measured: 18 of 18 rejections.",
+      ]),
       "    PPkt *_local = ensurePkt(_pkt);",
       ...deserialise.map((d) => `    _local->${d.setter}(_wire->${d.getter}());`),
       // One insert per field WRITTEN just above -- that is what puts the
@@ -446,14 +531,26 @@ function arrival(deliverMethod: string, senderGetter: string,
     "    // true again. Same defect as the scheduler's bail-out leak: stage, fail,",
     "    // don't roll back.",
     ...stage,
+    ...(medium ? [
+      "    // The wire copies the sender's send_down serialised the packet into.",
+      "    // In the global model they are one shared relation the sender wrote;",
+      "    // here they arrive on the chunk, and the delivery event reads them",
+      "    // back into the packet's fields. Staged like the medium above.",
+      ...wireStage,
+      "    // Who receives: the radio's answer, written where the delivery event",
+      "    // reads it (the model's find_neighbours, realised by the radio).",
+      ...propStage,
+    ] : []),
     "    // Who received it: this node. The radio already decided that.",
     "    std::set<Node> _nbrs{ myNodeId };",
-    `    if (${deliverMethod}(_f, _pkt, _nbrs)) {`,
+    `    if (${call}) {`,
     '        firedCount["send_up"]++;',
     "    } else {",
     "        // Nothing consumed the staging, so this node never saw the packet as",
     "        // far as the model is concerned. Put the medium back exactly as found.",
     ...undo,
+    ...wireUndo,
+    ...propUndo,
     "    }",
     "    // A delivery enables the receive events; run one round now rather than",
     "    // waiting for the next tick. That is what turns a reception into a",
@@ -503,7 +600,10 @@ export function installAppReceive(tree: GeneratedTree, cls: string,
   staged: MediumStaging = { insert: [], remove: [] },
   deserialise: readonly { setter: string; getter: string; live: string }[] = [],
   // Which shell the arrival attaches to. See the hook derivation below.
-  shell: ShellKind = "application"): GeneratedTree {
+  shell: ShellKind = "application",
+  // The model's own medium, when its delivery event is the network layer's
+  // send_up rather than the CommPattern's abstract one. See ArrivalMedium.
+  medium?: ArrivalMedium): GeneratedTree {
   return tree.map((f) => {
     if (f.path.endsWith(".h"))
       return { ...f, content: f.content
@@ -547,7 +647,7 @@ export function installAppReceive(tree: GeneratedTree, cls: string,
       const end = f.content.indexOf("\n}", at);
       if (end < 0) throw new Error("appTransmit: the arrival callback has no closing brace.");
       const received = f.content.slice(0, at)
-        + arrival(deliverMethod, getterOf(senderField), staged, deserialise).join("\n")
+        + arrival(deliverMethod, getterOf(senderField), staged, deserialise, medium).join("\n")
         + f.content.slice(end + 2);
       // Every packet that leaves is registered before it leaves, so a
       // neighbour's rebroadcast of it resolves to this id. Here rather than in

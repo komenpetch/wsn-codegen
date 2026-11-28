@@ -38,7 +38,7 @@ function typeAliases(contexts: RawContext[]): TypeAliases {
  * it merely types. ruleEngine's isTypingPredicate needs the difference — see
  * the account there of the guard this silently dropped.
  */
-function subsetConstants(contexts: RawContext[]): Set<string> {
+export function subsetConstants(contexts: RawContext[]): Set<string> {
   const out = new Set<string>();
   for (const c of contexts)
     for (const a of c.axioms) {
@@ -227,7 +227,9 @@ const TRANSMIT_BLOCK = [
   "    sendSeqNo++;",
   "    sentCount++;",
 ];
-const RECEIVE_BLOCK = [
+// Exported for structure 4, which strips it again when the model's send_up is the
+// network layer's (pipeline.ts, stripApplicationReceive).
+export const RECEIVE_BLOCK = [
   "    // — SensorApp receive structure (accounting; the packet object itself",
   "    //   is handled in socketDataArrived, which calls this event) —",
   "    receivedCount++;",

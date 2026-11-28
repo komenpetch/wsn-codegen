@@ -384,11 +384,20 @@ export function drainSlotOf(model: EncodedMachine, delivery: readonly string[],
 
 // Carry named events plus the state they need, on the same terms as the
 // creating ones: the base model's typing wins every collision.
+//
+// By default an event the base already has (same label) is NOT carried: the
+// base's version wins. With `replace`, the listed events the base has are
+// REPLACED by the source's, in the base's own position (event order is the
+// order the scheduler attempts them in), and their state and initialisation
+// come across exactly as a carried event's do. For a source that REFINES the
+// base, so that its flattened event is the base's guards and actions plus the
+// refinement's; see the one caller.
 export function carryEvents(base: EncodedMachine, source: EncodedMachine,
-  labels: readonly string[]): EncodedMachine {
+  labels: readonly string[], opts: { replace?: boolean } = {}): EncodedMachine {
   const wanted = new Set(labels);
+  const inBase = (l: string) => base.events.some((b) => b.label === l);
   const events = source.events.filter((e) => wanted.has(e.label) &&
-    !base.events.some((b) => b.label === e.label));
+    (opts.replace || !inBase(e.label)));
   if (events.length === 0) return base;
 
   const variableTypes = new Map(base.variableTypes);
@@ -412,7 +421,9 @@ export function carryEvents(base: EncodedMachine, source: EncodedMachine,
   const carried = new Set(variables.filter((v) => !base.variableTypes.has(v)));
   const srcInit = source.events.find((e) => e.label === INITIALISATION);
   const ownInit = base.events.find((e) => e.label === INITIALISATION);
-  let merged = [...base.events, ...events];
+  const replacing = new Map(events.filter((e) => inBase(e.label)).map((e) => [e.label, e]));
+  let merged = [...base.events.map((b) => replacing.get(b.label) ?? b),
+    ...events.filter((e) => !replacing.has(e.label))];
   if (srcInit && ownInit && carried.size > 0) {
     const assigns = (a: string) => {
       const m = /^\s*(\w+)\s*(?:\(|≔)/.exec(a.trim());
