@@ -96,7 +96,13 @@ for n in $NODES; do
   #     RREPs, HELLOs and RERRs, nothing else.
   chk "I4 queue_in==sdn+dsr" "$n" "$inq" "==" "$((sdn+rps+rpf+hls+ers))" "queue_in=$inq send_down=$sdn rrepSent=$rps rrepForwarded=$rpf helloSent=$hls rerrSent=$ers"
   # I5  neither the model nor the test code consumes more frames than the radio decoded.
-  chk "I5 acc+dup+dsr<=macRx" "$n" "$((acc+dup+rpr+hlr+err))" "<=" "$mrx" "accept+dup=$((acc+dup)) rrepReceived=$rpr helloReceived=$hlr rerrReceived=$err macRx=$mrx"
+  # I5  (DSR-UU rebuild) the radio frames for this node are exactly the model's deliveries (all consumed)
+  #     and the replies the DSR code processed (rrepForwarded at a relay, rrepReceived at the requester).
+  #     A failed node's MAC keeps counting what its routing drops, so there only <= holds.
+  sup=$(v "$n" fired:send_up); naddr=$(m "$n" packetDropNotAddressedToUs:count)
+  chk "I5a acc+dup==send_up" "$n" "$((acc+dup))" "==" "$sup" "accept+dup=$((acc+dup)) send_up=$sup"
+  if [ "$(v "$n" dsr:failed)" = 1 ]; then op="<="; else op="=="; fi
+  chk "I5b send_up+replies~macRx" "$n" "$((sup+rpf+rpr))" "$op" "$((mrx-naddr))" "send_up=$sup rrepForwarded=$rpf rrepReceived=$rpr macRx=$mrx notForUs=$naddr"
   # I6  a packet cannot be both forwarded and consumed as destination.
   chk "I6 fwdr+dest<=accept" "$n" "$((fwd+dst))" "<=" "$acc" "fwdr+dest=$((fwd+dst)) accept=$acc"
   # I7  the receive buffer is cleared at most once per accepted packet.
@@ -140,10 +146,13 @@ for l in $LEAVES; do
   for n in $NODES; do
     iv=$(p "$n" "${l}FloodsInterval")
     isSecs "$iv" || { echo "BROKEN: no ${l}FloodsInterval in seconds recorded for $n (got '$iv')"; exit 3; }
-    mult=1
-    cap=$(awk -v t="${T%s}" -v i="${iv%s}" -v k="$mult" 'BEGIN { print (i > 0) ? int(t / i) * k : 0 }')
-    chk "I9b $l <= cap" "$n" "$(v "$n" "fired:create_${l}Pkt")" "<=" "$cap" \
-        "created=$(v "$n" "fired:create_${l}Pkt") cap=$cap (T=$T interval=$iv x$mult)"
+    cap=$(awk -v t="${T%s}" -v i="${iv%s}" 'BEGIN { print (i > 0) ? int(t / i) : 0 }')
+    why="T=$T interval=$iv"
+    # DSR-UU rebuild: with the DSR code on, a request comes from a search, at most 17 each
+    if [ "$l" = rreq ] && [ "$(p "$n" dsr)" = true ] && [ "$cap" -gt 0 ]; then
+      s=$(v "$n" dsr:searches); cap=$((17 * s)); why="17 x $s searches"
+    fi
+    chk "I9b $l <= cap" "$n" "$(v "$n" "fired:create_${l}Pkt")" "<=" "$cap" "created=$(v "$n" "fired:create_${l}Pkt") cap=$cap ($why)"
   done
 done
 # I10 a destination consumes and does not forward.

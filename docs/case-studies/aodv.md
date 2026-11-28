@@ -36,6 +36,12 @@ packet. AODV sends it to one next hop, so the pasted code takes RREP frames at t
 before the model sees them, and unicasts them along the reverse route. The RREQ stays inside the
 model, which is where its flood and duplicate suppression live.
 
+**The network layer's own send and receive.** Since 2026-11-19 the generated `sendDown` and
+`handleLowerPacket` are the case studies' network-layer `send_down`/`send_up`: a medium, wire
+copies of the packet's forwarder and data, and delivery to the node the radio reached (copy only;
+see the [overview](index.md)). The RREP, HELLO and RERR interception still comes first in the
+arrival, before any of that model state is touched.
+
 ## Run it
 
 Generate and paste as above, then build and run the harness in `harness/v4_aodv` with
@@ -70,6 +76,10 @@ number is the index of the run's last event.
 | `Hello360` | five seed sets: #37030 #35901 #37018 #39993 #37671 | the same with HELLO on and nothing failing: 0 link breaks, 0 RERRs, 5 to 12 RREQs |
 | `FailSensor5` | 600 s, #59982 | sensor5 dead from 150 s; its six neighbours notice at 164.03 s; 7 RERRs; sensor1, sensor4 and sensor7 have routes again by 168.24 s; no route uses sensor5 |
 | `FailSensor6` | 600 s, #217735 | sensor6 dead from 150 s; noticed at 158.01 s; no sensor has a route afterwards (about 120 RREQs each), as the field allows: sensor6 is the sink's only neighbour |
+
+The network pair (2026-11-19) left every event number, route and picture above unchanged; only
+the module's `"packets received"` scalar halved (`Control` 2,816 in all), so that it equals the
+frames delivered to the model, because the old model method counted each frame a second time.
 
 ![The routes to the sink at 360 s in Route360 run 0: each sensor's arrow points to its next hop, the number in a node is its hop count](../assets/aodv-tree.svg)
 
@@ -128,7 +138,7 @@ support:
 | Scope | Precision | Recall | F |
 |---|---|---|---|
 | the 21 functions the structure needs (20 defined, 0 statement-identical) | 31.89 % | 25.56 % | 28.37 % |
-| all three files (`.h`, `.cc`, `.ned` against `Aodv.h`, `.cc`, `.ned`) | 4.48 % | 10.09 % | 6.20 % |
+| all three files (`.h`, `.cc`, `.ned` against `Aodv.h`, `.cc`, `.ned`) | 4.25 % | 9.98 % | 5.96 % |
 
 The 21 are chosen from the 51 functions in `Aodv.cc`. Of the other 30, 15 are not needed here (the
 data path, route expiry, RREP-acknowledgement, gratuitous replies, the blacklist, the link-break
@@ -138,7 +148,10 @@ generated `sendRREQ`, so a separate forwarding function would be a second send p
 
 The generated code alone scores 0 on the 21 functions, because the routing logic is the pasted
 part; what the generator contributes shows in the four RREQ names it carries and in the run
-results, not in this table.
+results, not in this table. The network pair (2026-11-19) and the arrival split (2026-11-21) do
+not touch the 21; they changed the whole-file counts and matched nothing new (three files: recall
+10.09 % before the split, 9.98 % after). The guard-chain change of 2026-11-23 left every
+similarity figure as it was.
 
 ## Code complexity
 
@@ -147,25 +160,35 @@ six keys for a reliable program (the method is on the [case studies](index.md) p
 
 | Key | Indicator | Module (generated and pasted) | `Aodv.cc` |
 |---|---|---|---|
-| | functions | 167 | 58 |
-| control structure | CCN total / average | 681 / 4.08 | 264 / 4.55 |
-| | functions above CCN 10 / above 20 | 18 / 5 | 7 / 2 |
-| | highest CCN | `createRREQ` 25, `runDeliveryEvents` 23, `create_rrepPkt` 22 | `handleRREQ` 25, `handleRREP` 21, `datagramForwardHook` 18 |
+| | functions | 172 | 58 |
+| control structure | CCN total / average | 683 / 3.97 | 264 / 4.55 |
+| | functions above CCN 10 / above 20 | 18 / 1 | 7 / 2 |
+| | highest CCN | `runDeliveryEvents` 23, `createRREQ` 20, `handleRREQ` 18 | `handleRREQ` 25, `handleRREP` 21, `datagramForwardHook` 18 |
 | | deepest brace nesting; `goto` | 5; 0 | 5; 0 |
 | execution time | deepest loop nesting; functions with nested loops | 2; 3 | 0; 0 |
 | exception handling | divisions with an unchecked divisor | 0 | 0 |
-| | `at()` calls / with no lookup before them | 39 / 4 | 0 / 0 |
+| | `at()` calls / with no lookup before them | 47 / 4 | 0 / 0 |
 | | `throw`; `ASSERT`; `try`/`catch` | 4; 6; 0 | 5; 15; 0 |
-| meaningful variable | names of one or two characters | 24 of 149 (16.1 %) | 5 of 102 (4.9 %) |
-| program structure | lines of code in functions, average per function | 1,721, 10.3 | 948, 16.3 |
+| meaningful variable | names of one or two characters | 24 of 158 (15.2 %) | 5 of 102 (4.9 %) |
+| program structure | lines of code in functions, average per function | 1,799, 10.5 | 948, 16.3 |
 | | functions above 50 lines | 5 | 3 |
-| program description | comment lines; functions with a header comment | 26.7 %; 38.3 % | 30.6 %; 5.2 % |
+| program description | comment lines; functions with a header comment | 25.5 %; 37.8 % | 30.6 %; 5.2 % |
 
-By origin: the 101 generated functions average CCN 4.48, the 58 hand-written ones (the ported
-AODV logic) 2.19, and the 8 generated functions the test code edits 12.75. The edited ones are
-the highest: `createRREQ`, `handleLowerPacket` and `handleRREQ` are generated methods with the
-ported AODV steps pasted into them, which is why `createRREQ` reaches `handleRREQ`'s 25 in the
-baseline.
+By origin: the 106 generated functions average CCN 4.43, the 58 hand-written ones (the ported
+AODV logic) 2.19, and the 8 generated functions the test code edits 10.75. The highest is the
+generated delivery loop `runDeliveryEvents` (23); the edited methods come next (`createRREQ` 20,
+`handleRREQ` 18, `initialize` 14): generated methods with the ported AODV steps pasted into them.
+The arrival `handleLowerPacket`, which stages the medium and the wire copies and has the RREP,
+HELLO and RERR interception pasted at its top, was 28 until it was split into helpers
+(2026-11-21) and is no longer among the three highest.
+
+**History.** The average was 4.23 after the network pair (2026-11-19), 4.16 after the arrival
+split (2026-11-21) and is 3.97 after the guard-chain change of 2026-11-23, which removed 32
+repeated checks in this module (14 domain checks, 18 null tests) and no guard of the model. AODV
+was already below INET's AODV (4.55) and stays below it, so for AODV the change moves the number
+without changing which side it is on. The runs are unchanged (every scalar equal, every picture
+identical): that supports unchanged behaviour in the tested scenarios, and says nothing about
+complexity.
 
 - **This is the one case where the module's average is below the baseline's.** INET's AODV
   concentrates its logic in a few long handlers; the module spreads the same work over the
@@ -175,7 +198,7 @@ baseline.
   themselves; one is in `updateNbrCounters`, where a guard and the model's invariant put the key
   in the table first; the last is in `sendRREP`, which is called only after `handleRREQ` has
   created the reverse route it looks up.
-- **Most short names are the model's.** 20 of the 24 occur in the generated functions, which keep
+- **Most short names are the model's.** 21 of the 24 occur in the generated functions, which keep
   the Event-B parameter names (`x`, `nb`, `nh`, `pkt`) so each line can be traced to its clause;
   the ported code has 5 (`f`, `v`, `n`, `i`, `j`).
 

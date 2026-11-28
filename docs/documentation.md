@@ -271,7 +271,8 @@ taken from the baseline's own names; none is configured.
   `MintRoute`'s `handleSelfMessage`.
 - **Baseline names.** Where a generated event does the job of a baseline function, it is emitted
   under the baseline's name (`onReceiveBeaconPkt`, `updateNbrCounters` for MintRoute;
-  `startRouteDiscovery`, `sendRREQ`, `handleRREQ`, `createRREQ` for AODV; `sendRREQ` for DSR),
+  `startRouteDiscovery`, `sendRREQ`, `handleRREQ`, `createRREQ` for AODV;
+  `dsr_rreq_route_discovery`, `dsr_rreq_send`, `dsr_rreq_opt_recv` for DSR),
   with the Event-B label kept as a comment.
 
 Two known gaps are recorded rather than hidden. The model's data path (`create_dataPkt`) has no

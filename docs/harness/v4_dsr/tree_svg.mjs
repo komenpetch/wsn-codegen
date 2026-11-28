@@ -1,11 +1,14 @@
 // Check a route picture against its run's scalars, independently of the code
 // that drew it (the TREE DRAWING block). Exit 1 on any disagreement.
 // usage: node tree_svg.mjs <run.sca> <run-tree.svg>
-// ../v4_aodv/tree_svg.mjs for DSR's source routes (plan B3): the arrow is the
-// path's first hop, and the picture also lists every path in full.
-// From the .sca: each node's id (dsr:myId), its cached path to the sink
-// (dsr:hasRoute, dsr:hopCount, dsr:path:<i>), failure (dsr:failed), and what it
-// heard (dsr:heard:<id>).
+// ../v4_aodv/tree_svg.mjs for DSR's source routes: the arrow is the path's
+// first hop, and the picture also lists every path in full. For the module
+// rebuilt from DSR-UU, whose cache may hold several paths per destination.
+// From the .sca: each node's id (dsr:myId), its cached paths to the sink
+// (dsr:path:<sink>:<k>:len and :<i>, the nodes between) with the first hop of
+// the one it would use (dsr:chosen:<sink>), failure (dsr:failed), and what it
+// heard (dsr:heard:<id>). The path drawn must be the shortest recorded one
+// with that first hop.
 // From the .svg: node positions (circle/rect centres, named by the bold text
 // nearest each), every arrow (line with marker-end) mapped to the node nearest
 // its two ends, its colour, the hop count printed in each node, the dashed link
@@ -20,10 +23,20 @@ for (const line of fs.readFileSync(scaPath, "utf8").split(/\r?\n/)) {
 }
 const idToName = {};
 for (const [n, v] of Object.entries(S)) idToName[v["dsr:myId"]] = n;
+const sinks = Object.values(S).filter((v) => v["dsr:isSink"] === 1);
+if (sinks.length !== 1) { console.error(`REFUSE: ${sinks.length} sinks in ${scaPath}`); process.exit(2); }
+const sinkId = sinks[0]["dsr:myId"];
 const pathOf = (n) => {
   const s = S[n];
-  if (!s["dsr:hasRoute"] || s["dsr:failed"]) return null;
-  return Array.from({ length: s["dsr:hopCount"] }, (_, i) => idToName[s[`dsr:path:${i}`]]);
+  if (s["dsr:isSink"] || s["dsr:failed"] || s[`dsr:chosen:${sinkId}`] === undefined) return null;
+  const chosen = s[`dsr:chosen:${sinkId}`];
+  const cached = [];
+  for (let k = 0; s[`dsr:path:${sinkId}:${k}:len`] !== undefined; k++)
+    cached.push([...Array.from({ length: s[`dsr:path:${sinkId}:${k}:len`] }, (_, i) => s[`dsr:path:${sinkId}:${k}:${i}`]), sinkId]);
+  const via = cached.filter((p) => p[0] === chosen).sort((a, b) => a.length - b.length);
+  if (!via.length) { console.error(`REFUSE: ${n}: chosen first hop ${chosen}, no recorded sink path starts there`); process.exit(2); }
+  if (new Set(via.filter((p) => p.length === via[0].length).map(String)).size > 1) { console.error(`REFUSE: ${n}: two shortest sink paths with the chosen first hop`); process.exit(2); }
+  return via[0].map((x) => idToName[x]);
 };
 
 const svg = fs.readFileSync(svgPath, "utf8");

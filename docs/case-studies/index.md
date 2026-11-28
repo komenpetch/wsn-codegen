@@ -10,7 +10,7 @@ compares with its baseline**, and **what it does not show**.
 | SensorApp (application layer) | 2 | INET's `SensorApp` | [SensorApp](sensorapp.md) |
 | MintRoute (tree collection) | 4, flooding split | INET's MintRoute port | [MintRoute](mintroute.md) |
 | AODV (on-demand routing) | 4, AODV split | INET's `Aodv` | [AODV](aodv.md) |
-| DSR (source routing) | 4, DSR split | INET DSR module written for this project from the Final Report (`DSRRoute` and `CTL6`) | [DSR](dsr.md) |
+| DSR (source routing) | 4, DSR split | DSR-UU (`inetmanet-4.x`), ported to INET 4.5 with one route-cache fix | [DSR](dsr.md) |
 
 ## Results at a glance
 
@@ -25,14 +25,19 @@ baseline:
 | Case study | Baseline | Functions scored | Precision | Recall | F-measure |
 |---|---|---|---|---|---|
 | SensorApp V2 | INET `SensorApp` | 15 of 15 | 100 % | 100 % | 100 % |
-| MintRoute | INET's MintRoute port | 18 | 37.12 % | 43.21 % | 39.93 % |
+| MintRoute | INET's MintRoute port | 18 | 33.52 % | 43.21 % | 37.75 % |
 | AODV | INET's `Aodv` | 21 | 31.89 % | 25.56 % | 28.37 % |
-| DSR | INET DSR module written for this project (`DSRRoute` and `CTL6`) | 22 | 28.22 % | 39.31 % | 32.85 % |
+| DSR | DSR-UU, the modified copy | 25 | 40.65 % | 16.06 % | 23.03 % |
 
-SensorApp V2 is the paper's figure, measured at commit `7ca40c2`. The three protocol rows were
-measured on 2026-11-17 with the generator at `b162770`, which translates PActivate (the actuation
-component); that change matched no new statement and lowered MintRoute's precision by one
-generated statement in `initialize`.
+SensorApp V2 is the paper's figure, measured at commit `7ca40c2`. The MintRoute and AODV rows were
+last moved on 2026-11-21, and re-run unchanged on 2026-11-23. Structure 4 took the network
+layer's own `send_down`/`send_up` on 2026-11-19. That change matched no new statement. It added
+generated statements to the arrival `handleLowerPacket`, which MintRoute's 18 score, so their
+precision fell; AODV's 21 do not include it. On 2026-11-21 the arrival was split into one helper
+per job and is scored together with its helpers, in call order, which moved MintRoute slightly and
+left AODV's 21 as they were. The guard-chain change of 2026-11-23 left every similarity figure as it
+was. **The DSR row was measured on 2026-11-28**, after DSR was rebuilt from DSR-UU; it replaces
+the earlier figures against a baseline written for this project.
 
 **Behaviour**, one line per case study:
 
@@ -41,7 +46,7 @@ generated statement in `initialize`.
 | SensorApp | packets sent and received over 60 s, against `SensorApp` | 59 / 60 / 60 sent and 6 received, identical to the baseline on every node |
 | MintRoute | the parent tree on the nine-node field, against shortest paths and the baseline's own rules | all eight sensors choose a parent; every hop is the shortest path; 0 disagreements in 1,156 replayed decisions |
 | AODV | every sensor holds a route to the sink, and rebuilds it when a node fails | green on five seeds and the failure runs; the baseline is plain INET AODV |
-| DSR | every sensor caches a path to the sink through real links | green on all runs; the baseline is not independent (see below) |
+| DSR | every sensor caches a path to the sink through real links | green on all runs, every path shortest; against DSR-UU the same hop count in 39 of 40 sensor pairs |
 
 How to read the similarity table:
 
@@ -50,15 +55,13 @@ How to read the similarity table:
   was checked to be unchanged by that removal: the same event counts and the same routes.
 - **The function sets are the functions the structure needs**, not every function the baseline
   has. MintRoute's 18 are its 25 functions minus the 7 that only the data path uses; AODV's 21
-  are the functions the structure needs out of 51; DSR's 22 are 6 `DSRRoute` functions
-  plus 16 of the controller's `CTL6` functions. Each page lists them.
+  are the functions the structure needs out of 51; DSR's 25 are DSR-UU's functions that run
+  for route discovery with these settings. Each page lists them.
 - **The figures are not a ranking across rows.** The baselines differ in kind: a module that
   shares `SensorApp`'s structure, a module that shares MintRoute's shell, a routing daemon over
-  UDP and IP (AODV), and a protocol written for this project from a fragment printed in a report (DSR).
-- **DSR's figures measure agreement with a reading of the same source.** Its baseline is written
-  from the same printed figures as the test code, which was ported from that baseline on
-  2026-11-17 (before the port: 3.51 %), so it is not an independent check. The route tests, not
-  the similarity score, are the DSR evidence.
+  UDP and IP (AODV), and C-style code working on IP packets with real option headers (DSR-UU).
+  Each page says what its baseline is. DSR's recall is low partly because DSR-UU is far larger
+  than a port that keeps only what route discovery runs.
 
 **Code complexity**, module against baseline, both as scored above (the module with
 the measurement support removed):
@@ -66,14 +69,23 @@ the measurement support removed):
 | Case study | Functions | Total CCN | Average CCN | Functions above CCN 10 | Highest CCN |
 |---|---|---|---|---|---|
 | SensorApp V2 | 32 / 16 | 133 / 43 | 4.16 / 2.69 | 2 / 0 | 14 / 10 |
-| MintRoute | 123 / 31 | 550 / 114 | 4.47 / 3.68 | 15 / 2 | 23 / 17 |
-| AODV | 167 / 58 | 681 / 264 | 4.08 / 4.55 | 18 / 7 | 25 / 25 |
-| DSR | 141 / 49 | 590 / 104 | 4.18 / 2.12 | 15 / 1 | 23 / 15 |
+| MintRoute | 128 / 31 | 557 / 114 | 4.35 / 3.68 | 15 / 2 | 23 / 17 |
+| AODV | 172 / 58 | 683 / 264 | 3.97 / 4.55 | 18 / 7 | 23 / 25 |
+| DSR (against DSR-UU) | 167 / 318 | 592 / 1,397 | 3.54 / 4.39 | 10 / 33 | 16 / 43 |
 
 Each cell is *module / baseline*. CCN is McCabe's cyclomatic complexity of one
-function: 1 plus each `if`, `for`, `while`, `case`, `catch`, `&&`, `||` and `?`. Measured on
-2026-11-17 with the generator at `b162770`; SensorApp V2 is today's `--v2` output, not the
-paper's `7ca40c2` one.
+function: 1 plus each `if`, `for`, `while`, `case`, `catch`, `&&`, `||` and `?`. The protocol
+rows were measured on 2026-11-23, after the network pair, the arrival split and a guard-chain
+change to the generator that removed repeated checks; SensorApp V2 (2026-11-17, generator
+`b162770`) is today's `--v2` output, not the paper's `7ca40c2` one, and none of the three changes
+touches structure 2. **The DSR row was measured on 2026-11-28** on the module rebuilt from
+DSR-UU, against DSR-UU's modified copy (adapted to this simulator, test logging removed; the
+unmodified source gives the same CCN figures); see the [DSR page](dsr.md).
+
+MintRoute's average (4.35) is still above its baseline's (3.68): the request that it be below
+was not met. AODV's is below INET's, and DSR's is below DSR-UU's. Behaviour is a separate
+question from complexity: the runs are unchanged by these changes, which says the modules behave
+as before in the tested scenarios, not that the complexity is lower than the baseline's.
 
 How to read the complexity table:
 
@@ -82,13 +94,17 @@ How to read the complexity table:
   The keys say what to look at, not how to count it, so each key gets one or more indicators. CCN
   is the first key's; each case-study page has a table with all six.
 - **The totals are not comparable; the averages are.** The generated module holds the whole Event-B
-  model, so it has two to four times as many functions as the baseline and its total grows with
-  them.
+  model, so in MintRoute and AODV it has two to four times as many functions as the baseline and
+  its total grows with them. DSR-UU is a full DSR with data and maintenance code, so there the
+  baseline is the larger.
 - **Most of the complexity is in the generated event methods.** Every guard of an Event-B event is
-  one `if`, so an event with many guards scores high: the highest in each protocol module are the
-  creating events (22 to 23) and `runDeliveryEvents` (23). By origin, in the three protocol
-  modules the generated functions average 4.4 to 4.7, the hand-written test code 1.9 to 2.4, and
-  the few generated functions the test code edits 7.5 to 12.8.
+  one `if`, so an event with many guards scores high: the highest in the MintRoute and AODV modules
+  are the creating events (22 to 23), `runDeliveryEvents` (23) and the arrival `handleLowerPacket`
+  (23 to 28), which stages the medium and the wire copies and rolls them back if the delivery is
+  declined. By origin, in those two the generated functions average 4.6 to 4.9, the hand-written
+  test code 1.9 to 2.4, and the few generated functions the test code edits 7.5 to 13.6. The DSR
+  module, measured later, averages 3.31 generated, 3.60 hand-written (the ported DSR-UU
+  functions, the highest `dsr_srt_split_both` at 16) and 6.63 edited.
 - **The counter is a small C++ scanner, not a compiler.** Its CCN figures were checked against a
   second, separately written counter, which gives the same highest functions and the same counts
   above 10.
@@ -99,7 +115,7 @@ How to read the complexity table:
 Stated plainly, because a generator that overstates its reach is worse than one that does less.
 
 - **The protocol-specific logic is not generated.** MintRoute's parent choice, AODV's route
-  discovery and DSR's path handling are hand-written test code, ported from the baselines and
+  discovery and DSR's route discovery are hand-written test code, ported from the baselines and
   pasted into the generated module. The generator supplies the common part around them.
 - **The three protocols run from one pattern project, not from their own models.** Structure 4
   refuses the MintRoute and RTMCS projects (neither declares the packet state the extension
@@ -121,6 +137,16 @@ Stated plainly, because a generator that overstates its reach is worse than one 
 
 **One input.** All three are generated from the same pattern project; only the routing option
 and the pasted test code differ.
+
+**The network layer's own send and receive.** Since 2026-11-19 structure 4's `sendDown` and
+`handleLowerPacket` are the case studies' network-layer `send_down`/`send_up`: a medium, wire
+copies of the packet's forwarder and data, and delivery to the nodes in range, which the radio
+decides. The pair is copy only. The case studies also delete the sender's own fields on send and
+restore them on receive; that version was built, measured and reverted, because in a module that
+runs one node it refused every further copy of a packet the node already held (accepted
+receptions 3472 to 1792 on MintRoute's field). With the copy-only pair every recorded event count
+and route is unchanged; only the module's "packets received" count halved, because the old model
+method counted each frame a second time.
 
 **The same shape of experiment.**
 

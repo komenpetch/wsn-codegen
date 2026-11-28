@@ -144,3 +144,19 @@ moved; `addEntry` 20 calls / 9 accepted / 11 refused / 0 disagreeing; the log sh
 31 one-hop routes, 7 through another node, 2 updated in place; Plain and Static
 differ in no scalar outside `static:*`. `loop.sh`, `invariants.sh` (Plain, Static),
 `type_check.sh`, `leak_check.sh` GREEN.
+
+## Regenerated 2026-11-19 — the network layer's own send_down / send_up (copy-only)
+
+`loop.sh` restaged the module from the wsn-codegen working tree on branch
+`v4-network-pair` (uncommitted; uM6 carries the copy-only network-layer pair, and
+PActivate `b162770` comes along, inert). Predictions were written into
+`omnetpp.ini` first and held exactly. Unchanged: Plain and Static at event #36346;
+every scalar except one; `addEntry` 20 calls / 9 accepted / 11 refused / 0
+disagreeing; INET's table 8 of 8 right, one one-hop route replaced, the update
+applied; data events 0; log 31 one-hop / 7 through another node / 2 updated in
+place; Plain = Static outside `static:*`; `send_up` 3472 = MAC Rx = `update_nbr`;
+`loop.sh`, `invariants.sh`, `type_check.sh`, `leak_check.sh` GREEN, staged module
+restored. Moved: `"packets received"` halves on all nine nodes and now equals MAC
+Rx (the old model method counted each frame a second time). A full-pair variant
+was measured and reverted (see ../v4_mintroute/README.md and
+`design/V4_Network_Pair_Design.md` §4).

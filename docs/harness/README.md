@@ -87,6 +87,12 @@ MyWSN sets it. `baseline_tree.mjs` reports the baseline's tree from its `bl:*`
 scalars, and `draw_trees.mjs` draws v4's or the baseline's trees. Results in its
 own `README.md`.
 
+**The faithful MiXiM port (2026-11-23), `[Config MiximPort]` / `[Config MiximPortData]`:**
+`MiximMintRoutePkt.msg`, `MiximMintRoute.{h,cc,ned}`, `MiximMintRouteNetworkLayer.ned` and
+the probe `MiximMintRouteProbe.{h,cc,ned}`: an INET 4.5 port of the thesis's MiXiM MintRoute,
+written for the complexity and similarity measurement under the fixed rule in
+`design/MintRoute_MiXiM_Port_Design.md`. Results and caveats in its own `README.md`.
+
 ## v4_aodv — structure 4 with the AODV split (2026-10-18/19)
 
 `design/V4_AODV_Plan.md`: `--v4 --routing aodv` from `C0_project`, on the old
@@ -103,26 +109,27 @@ code. `similarity_aodv.mjs` (2026-10-27) scores the ported functions against
 INET's `Aodv.cc` by name (`--self` is the positive control). Results in its own
 `README.md`.
 
-## v4_dsr — structure 4 with the DSR split (2026-10-24)
+## v4_dsr — structure 4 with the DSR split (2026-10-24, rebuilt 2026-11-28)
 
-`design/V4_DSR_Plan.md`: `--v4 --routing dsr` from `C0_project`, on the same old
+`design/V4_DSR_UU_Plan.md`: `--v4 --routing dsr` from `C0_project`, on the same old
 field and settings as `v4_aodv`, with DSR's route discovery pasted into the
 generated files as measurement-test code (`[DSR test code]`, behind `dsr`),
-written from the thesis and the Final Report. The staged `EbWsn.{h,cc,ned}` are
-those edited files, made by
-`scratch/v4_dsr_2026-10-24/paste_dsr/tools/make_paste_dsr.mjs`, so they are not
-kept here. No DSR implementation exists, so the baseline (2026-10-27,
-`design/V4_DSR_Plan.md` §13) is written here: `DSRRoute.{h,cc,ned}` + `CTL6.{h,cc}`
-+ `DSRPkt.msg`, an INET network protocol shaped on the Final Report's printed MiXiM
-`DSRRoute` (⚠ not independent of the test code: same sources), run by
-`[Config Baseline]` and read by `baseline_dsr.mjs`; `similarity_dsr.mjs` scores the
-v4 module against it on the printed functions and `compare_dsr.mjs` sets the two
-runs side by side. `route.mjs` checks
-every cached path against the field's links and shortest hops, computed from the
-`.ned` positions and the `.sca`'s radio parameters, and refuses a failure run
-unless exactly the named node failed; `tree_svg.mjs` checks a route picture
-against its run; `invariants.sh`, `type_check.sh` and `leak_check.sh` are
-`v4_aodv`'s, restated for the DSR counters. Results in its own `README.md`.
+**ported from DSR-UU** (`DSR/inetmanet-4.x`), which is also the baseline. The
+baseline runs in its own harness (`v4_dsruu_fix`); DSR-UU's sources are GPL and
+are not copied here. The staged `EbWsn.{h,cc,ned}` are the edited files, made by
+`scratch/v4_dsr_uu/paste_dsr_uu/tools/make_paste_dsr_uu.mjs`, so they are not
+kept here either. `route.mjs` checks every cached path against the field's links,
+computed from the `.ned` positions and the `.sca`'s radio parameters, the retry
+times against DSR-UU's, and the model's and INET's routes against the chosen
+path; `tree_svg.mjs` checks a route picture against its run; `invariants.sh`,
+`leak_check.sh` and `type_check_b3.sh` (with `type_probe_b3.mjs`) are the
+conservation checks, restated for DSR-UU's retries.
+
+The earlier version (until 2026-11-28) was written from the thesis and the Final
+Report and compared with a baseline written for this project
+(`DSRRoute.{h,cc,ned}`, `CTL6.{h,cc}`, `DSRPkt.msg`, `baseline_dsr.mjs`,
+`similarity_dsr.mjs`, `compare_dsr.mjs`; ⚠ not independent of its test code).
+Those files are kept as that record. Results in its own `README.md`.
 
 ## v3_aodv and v3_flood — one folder per routing (2026-09-27)
 

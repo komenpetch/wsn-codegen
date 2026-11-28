@@ -1,6 +1,66 @@
 # v4_dsr
 
 Structure 4 with the DSR split (`EbWsn`) on the old SensorScope field: the
+WBAN/DSR case study (HCMS). **Since 2026-11-28 the DSR code is rebuilt from
+DSR-UU**, which is also the baseline (`design/V4_DSR_UU_Plan.md`). The DSR-UU
+baseline itself runs in `../v4_dsruu_fix`.
+
+## Files (current)
+
+| File | What it is |
+|---|---|
+| `EbWsn.{h,cc,ned}` | the generated module (`npm run generate -- AppLayer <dir> --v4 --routing dsr`, branch `v4-network-pair`) with the DSR code pasted in: `scratch/v4_dsr_uu/paste_dsr_uu/edited/` (18 steps, `GUIDE.md` there) |
+| `SensorScopeNetwork.ned` | the old field (the sink's only neighbour is sensor6) |
+| `omnetpp.ini` | `Control`, `Route360` ×5, `FailSensor5`, `FailSensor6`, with their expected results; the earlier `[Config Baseline]` is kept, marked withdrawn |
+| `build.sh`, `run.sh` | build and run; the executable is named after the folder |
+| `route.mjs <run.sca>` | every cached path against the field's links, retry times against DSR-UU's, the model's and INET's routes against the chosen path (`--requests` for a requests-only run) |
+| `tree_svg.mjs <run.sca> <run-tree.svg>` | a route picture against its run's results |
+| `invariants.sh` | conservation laws, restated for DSR-UU's retries; `SCA=<file>` checks a recorded run |
+| `type_check_b3.sh . <label> <time> <config> <run>` | per-packet-type laws, with `type_probe_b3.mjs`; works on a copy |
+| `leak_check.sh <time> <config> <run>` | no delivery left unconsumed; restores the module |
+| `type_check.sh`, `type_probe.mjs` | the older per-type probe, for modules before the binder change; not used now |
+| `DSRRoute.*`, `CTL6.*`, `DSRPkt.msg`, `baseline_dsr.mjs`, `similarity_dsr.mjs`, `compare_dsr.mjs` | the withdrawn earlier baseline and its scripts (history only) |
+
+Results: `results/` holds the rebuilt module's runs; `results_before_rebuild/`
+the earlier module's.
+
+## Rebuilt from DSR-UU (2026-11-28)
+
+- Runs (360 s; Control 60 s), events: Control #26590; Route360 #34037 #32505
+  #36169 #36350 #33574; FailSensor5 #34564; FailSensor6 #87240. Every sensor
+  that can reach the sink gets a path, all of them shortest.
+- Checks, all green from this folder: `route.mjs` and `tree_svg.mjs` on the
+  seven DSR runs, `invariants.sh` on all eight, `type_check_b3.sh` on Route360
+  #0 and #3, `leak_check.sh` on Route360 #0, #3 and FailSensor5. The results
+  equal the ones tested while building it (`scratch/v4_dsr_uu/step7/`).
+- Compared with DSR-UU, sensor by sensor, over five runs
+  (`scratch/v4_dsr_uu/compare_uu.mjs`): same path 30 of 40, same first hop 31,
+  same hop count 39; paths longer than the shortest: ours 0, DSR-UU 1;
+  requests 129 against 210. DSR-UU also sends and learns from data, so counts
+  and times are not like for like.
+- Scores against modified DSR-UU (test support removed): complexity 3.54
+  against 4.39 per function; the 25 main functions precision 40.65 %, recall
+  16.06 %, F 23.03 %; all files F 4.41 %
+  (`scratch/v4_dsr_uu/similarity_rebuild_2026-11-28.txt`,
+  `complexity_dsr_rebuild_2026-11-28.txt`).
+- The checkers `invariants.sh` and `type_probe_b3.mjs` are made from the
+  earlier scripts by `scratch/v4_dsr_uu/checks/make_checks.mjs`.
+
+## The mirror
+
+`wsn-codegen/docs/harness/v4_dsr/` holds this folder's source files (not
+`EbWsn.*`, the Makefile, `out/`, results, logs or the executable). DSR-UU's
+own sources (GPL) are not copied there.
+
+---
+
+# History: the module before the rebuild
+
+Everything below describes the earlier DSR v4 (first version, with its own
+`DSRRoute` baseline). Its files are in
+`scratch/v4_dsr_backup_2026-11-28/v4_dsr/`.
+
+Structure 4 with the DSR split (`EbWsn`) on the old SensorScope field: the
 WBAN/DSR case study (HCMS) of the v4 DSR plan, `design/V4_DSR_Plan.md`.
 
 ## Files
@@ -211,3 +271,45 @@ defined, 2/22 identical; all three files 1712/471/122 = P 7.13 %, R 25.90 %,
 F 11.18 % (was 5.76 / 19.53 / 8.90 %). A separate Python recount agrees.
 ⚠ The baseline is not independent (written from the same Final Report
 figures), so the higher figure measures agreement with the printed structure.
+
+## Regenerated 2026-11-19 — the network layer's own send_down / send_up (copy-only)
+
+The module was regenerated from the wsn-codegen working tree on branch
+`v4-network-pair` (uncommitted; `npm run generate -- AppLayer <dir> --v4 --routing
+dsr`) and the DSR test code re-pasted with `tools/make_paste_dsr.mjs`: all 15
+edits applied with no anchor or block changed, `GUIDE.md` byte-identical, and the
+change in `edited/` is line for line the generated change. Staged now: `EbWsn.cc`
+5a69238d, `EbWsn.h` 979108d0, `EbWsn.ned` 337ff332 (= `paste_dsr/edited/`;
+`original/` 2d767565 / 120923e5 / c7da20d2). clang `-fsyntax-only` 0 errors and 0
+warnings on `original/`, `edited/` and `no_test_support/`.
+
+What changed in the generated part is the same as in `../v4_aodv` (see its README):
+the copy-only pair (`channel`, `vPktFwdr`/`vPktData`, `envNeighbours`; staged by the
+arrival with rollback; every field still restored), `find_neighbours` realised by
+the radio, `txRealised` gone, no `receivedCount` in the model method, and
+PActivate's unused NED parameter. The test code takes RREPs at the `_wire` cast,
+above the counter and the new staging, as before. A control build of HEAD
+(`6592b3a`) + the same paste ran Route360 #0 with every scalar equal to the recorded
+run.
+
+Predictions were written before the run and held exactly:
+
+- Unchanged: every event number (Control #26590; Route360 #26691 #26613 #27268
+  #27274 #28079; Route360Plain #26815 #27497 #29326 #27094 #29378; FailSensor5
+  #26100; FailSensor6 #124896; Baseline #112862 #107330 #119202 #121314 #109261);
+  every scalar except one (below); all 12 pictures byte-identical; `route.mjs` GREEN
+  on all 12 runs, `tree_svg.mjs` 12/12, `baseline_dsr.mjs` 5/5, `compare_dsr.mjs`
+  output identical (same path 29, hop count 34, first hop 31 of 40);
+  `invariants.sh` 13/13; `type_check.sh` and `leak_check.sh` GREEN on Route360 #0
+  and FailSensor5 (0 stuck), staged module restored after each.
+- Moved: `"packets received"` on each `generic.np` halves to `fired:send_up`
+  (Route360 #0 total 512 -> 256), because the old model method counted each
+  accepted model frame a second time.
+- Per node, every run: accept + duplicates = `send_up` = model arrivals and
+  `update_nbr` = `send_up`; `send_up` + RREPs received ≤ MAC Rx.
+- Residues at the end (probe on Route360 #0 and Control): `channel` = the node's own
+  transmissions (8 per node in Route360 #0); `vPktFwdr`/`vPktData` 0 on every sensor
+  and = its `send_down` on the sink; `envNeighbours`, `sentDown`, `sentUp` 0.
+
+Not re-measured here: `similarity_dsr.mjs` and `scratch/prf_dsr.mjs`. Evidence:
+`scratch/v4_network_pair_2026-11-19/task4/`.

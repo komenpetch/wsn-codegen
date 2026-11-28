@@ -41,7 +41,13 @@ const PRINTED = [
   { fn: 'handleUpperMsg', module: null, why: 'not ported: v4 sends no DATA (D10)' },
   // Since the 2026-11-17 port the module has its own handleLowerMsg (the RREP case);
   // the RREQ case stays in onReceiveRreqPkt, and the generated arrival stays in.
-  { fn: 'handleLowerMsg', module: [{ name: 'onReceiveRreqPkt' }, { name: 'handleLowerPacket', params: 'Packet' }, { name: 'handleLowerMsg' }], mixed: true },
+  // The arrival is scored with its helpers, in call order (user 2026-11-22, "score them
+  // together"): since the arrival split (wsn-codegen arrivalSplit.ts) four of its jobs sit
+  // in helpers it calls. Optional: a module from before the split has none.
+  { fn: 'handleLowerMsg', module: [{ name: 'onReceiveRreqPkt' }, { name: 'handleLowerPacket', params: 'Packet' },
+    { name: 'isOwnEcho', optional: true }, { name: 'learnSenderAddress', optional: true },
+    { name: 'copyWireToLocal', optional: true }, { name: 'deliverToModel', optional: true },
+    { name: 'handleLowerMsg' }], mixed: true },
   { fn: 'sendRREQ', module: [{ name: 'sendRREQ' }], mixed: true },
   { fn: 'sendRREP', module: [{ name: 'sendRREP' }] },
   { fn: 'reverseRoute', module: [{ name: 'reverseRoute' }] },
@@ -131,6 +137,7 @@ function moduleBody(p) {
   const picked = [];
   for (const want of p.module) {
     const hits = modFns.filter(f => f.name === want.name && (!want.params || f.params.startsWith(want.params)));
+    if (hits.length === 0 && want.optional) continue;
     if (hits.length === 0) return picked.length ? picked : null;
     if (hits.length > 1) throw new Error(`${want.name}${want.params ? `(${want.params}…)` : ''} matches ${hits.length} functions in the module`);
     picked.push(hits[0]);
@@ -157,7 +164,8 @@ for (const p of PRINTED) {
   for (const acc of [all, isMixed ? mixed : testOnly]) {
     acc.gen += m.gen; acc.base += m.base; acc.lcs += m.lcs; acc.n++; if (m.sym === 1) acc.same++;
   }
-  const against = SELF ? '' : `  [${mods.map((f, i) => f.name + (p.module[i].params ? `(${p.module[i].params} *)` : '')).join(' + ')}]`;
+  const paramsOf = f => p.module.find(w => w.name === f.name)?.params;
+  const against = SELF ? '' : `  [${mods.map(f => f.name + (paramsOf(f) ? `(${paramsOf(f)} *)` : '')).join(' + ')}]`;
   perFunction.push({ fn: p.fn, defined: true, mixed: isMixed, against: mods.map(f => f.name), gen: m.gen, base: m.base, lcs: m.lcs });
   log(`${(p.fn + (isMixed ? ' *' : '')).padEnd(24)} sym=${pct(m.sym).padStart(6)}  recall=${pct(m.recall).padStart(6)}  (module=${m.gen} base=${m.base} lcs=${m.lcs})${against}`);
 }

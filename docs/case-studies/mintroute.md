@@ -38,6 +38,14 @@ selection is hand-written on purpose: the Event-B model's version computes the w
 tree in one step and uses a different link cost, so it does not translate into a per-node
 module (see the last section).
 
+The generated `sendDown` and `handleLowerPacket` are the case studies' network-layer
+`send_down`/`send_up` (since 2026-11-19): the sender puts the packet on a medium with wire copies
+of its forwarder and data, and the arrival delivers it to the node the radio reached and reads
+those copies back. The pair is copy only: the case studies' delete of the sender's own fields
+and their restore on receive refused, in a one-node module, every further copy of a packet the
+node held, and broke the tree (3,472 accepted receptions fell to 1,792 in `V4`); it was measured
+and reverted.
+
 ## Run it
 
 1. Generate the module as above and paste the test code into it. Every pasted line is marked
@@ -67,6 +75,10 @@ Harness field, 19.2 kbps, 10-byte frames. An event number is the index of the ru
 | `Baseline` | 60 s, #5434 | the sink beacons 11 times and the sensors never; every node route-floods 3 times; each node receives exactly 3 times its neighbour count, so nothing is rebroadcast and nothing is lost |
 | `ParentPlain` | 300 s, #78440 | complete flood, every node transmits 194 frames (59 sink beacons plus 135 route floods), no overflow |
 | `Parent` | 300 s, #78440 | the tree below. The pasted code changes no timing: every scalar equals `ParentPlain`'s |
+
+The network pair (2026-11-19) left every event number, tree and count above unchanged; only the
+module's `"packets received"` scalar halved (`V4` 3,472 in all), so that it equals the frames
+delivered to the model, because the old model method counted each frame a second time.
 
 ![The route tree at 360 s on the harness field: each sensor's arrow points to its parent, the number in a node is its hop count](../assets/mintroute-tree.svg)
 
@@ -132,15 +144,20 @@ checked unchanged by that removal.
 
 | Scope | Precision | Recall | F |
 |---|---|---|---|
-| the 14 methods the structure covers, generated code only | 25.00 % | 28.70 % | 26.72 % |
-| 18 functions: those 14 plus the 4 of the parent choice (`chooseParent`, `evaluateCost`, `updateEst`, `updateNeighborTable`) | 37.12 % | 43.21 % | 39.93 % |
-| all three files (`.h`, `.cc`, `.ned` against `MintRoute.h`, `.cc`, `.ned`) | 10.99 % | 31.84 % | 16.34 % |
+| the 14 methods the structure covers, generated code only | 21.91 % | 28.70 % | 24.85 % |
+| 18 functions: those 14 plus the 4 of the parent choice (`chooseParent`, `evaluateCost`, `updateEst`, `updateNeighborTable`) | 33.52 % | 43.21 % | 37.75 % |
+| all three files (`.h`, `.cc`, `.ned` against `MintRoute.h`, `.cc`, `.ned`) | 10.44 % | 31.84 % | 15.72 % |
 
 All 14 baseline method names exist in the generated module; 3 of the 14 are statement-identical
 (`handleSelfMessage`, `setDownControlInfo`, `resolveBroadcast`), and 4 of the 18 with the parent
 choice. The figure stays below 100 % for reasons the model decides: the generated send methods
 build the model's header where `MintRoute.cc` builds its own, and the receive handlers carry the
-model's bodies.
+model's bodies. The network pair (2026-11-19) matched no new statement; precision fell because the
+scored `handleLowerPacket` is the arrival, which now stages the medium and the wire copies.
+Since the arrival split (2026-11-21) the arrival is scored together with its four helpers, in call
+order, so moving statements into helpers cannot raise the score (the 18 functions were 34.47 /
+43.21 / 38.35 % before it). The guard-chain change of 2026-11-23 left every similarity figure as
+it was: it removes terms inside conditions, and the scorer counts statements.
 
 ## Code complexity
 
@@ -149,22 +166,33 @@ of the six keys for a reliable program (the method is on the [case studies](inde
 
 | Key | Indicator | Module (generated and pasted) | `MintRoute.cc` |
 |---|---|---|---|
-| | functions | 123 | 31 |
-| control structure | CCN total / average | 550 / 4.47 | 114 / 3.68 |
-| | functions above CCN 10 / above 20 | 15 / 3 | 2 / 0 |
-| | highest CCN | `runDeliveryEvents` 23, `create_routePkt` 22, `create_beaconPkt` 22 | `chooseParent` 17, `initialize` 11 |
+| | functions | 128 | 31 |
+| control structure | CCN total / average | 557 / 4.35 | 114 / 3.68 |
+| | functions above CCN 10 / above 20 | 15 / 1 | 2 / 0 |
+| | highest CCN | `runDeliveryEvents` 23, `chooseParent` 19, `create_routePkt` 17 | `chooseParent` 17, `initialize` 11 |
 | | deepest brace nesting; `goto` | 5; 0 | 3; 0 |
 | execution time | deepest loop nesting; functions with nested loops | 2; 3 | 1; 0 |
 | exception handling | divisions with an unchecked divisor | 1 | 1 |
-| | `map::at` calls / with no lookup before them | 35 / 1 | 0 / 0 |
+| | `map::at` calls / with no lookup before them | 43 / 1 | 0 / 0 |
 | | `throw`; `try`/`catch` | 4; 0 | 4; 0 |
-| meaningful variable | names of one or two characters | 24 of 106 (22.6 %) | 7 of 56 (12.5 %) |
-| program structure | lines of code in functions, average per function | 1,304, 10.6 | 496, 16.0 |
-| | functions above 50 lines | 2 | 3 |
-| program description | comment lines; functions with a header comment | 26.6 %; 35.8 % | 7.0 %; 9.7 % |
+| meaningful variable | names of one or two characters | 24 of 115 (20.9 %) | 7 of 56 (12.5 %) |
+| program structure | lines of code in functions, average per function | 1,382, 10.8 | 496, 16.0 |
+| | functions above 50 lines | 1 | 3 |
+| program description | comment lines; functions with a header comment | 25.1 %; 35.2 % | 7.0 %; 9.7 % |
 
-By origin: the 98 generated functions average CCN 4.69, the 19 hand-written ones (the parent
+By origin: the 103 generated functions average CCN 4.53, the 19 hand-written ones (the parent
 choice and its route fields) 2.37, and the 6 generated functions the test code edits 7.50.
+
+**History, and the target.** The module's average was 4.67 after the network pair (2026-11-19),
+4.56 after the arrival was split into helpers (2026-11-21), and is 4.35 after a guard-chain change
+to the generator (2026-11-23). That change drops a repeated domain check or null test where an
+earlier guard in the same method has already settled it: 27 checks in this module, none of the
+model's guards, no event method and no function. The advisor asked for the average to be below
+the baseline's. **That was not achieved:** 4.35 is above the INET port (3.68) and above a second,
+closer baseline built from MiXiM's own code (3.87); getting under 3.87 would need a total of 495
+or less, and the total is 557. The runs are a separate matter: all 34 runs ended at their recorded
+events with every scalar equal and every picture identical. That supports unchanged behaviour in
+the tested scenarios; it says nothing about the complexity target.
 
 - **The flagged items are safe in context.** The unchecked division is `% estimateToRouteRatio`,
   ported line for line from `MintRoute.cc`, which has the same one; the divisor is a NED parameter

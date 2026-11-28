@@ -255,3 +255,56 @@ to pair two runs taken at different rates.
 
 Mirrored in `wsn-codegen/docs/harness/v4_aodv/` (source files only). The working
 copy is this folder; re-sync the mirror after editing.
+
+## Regenerated 2026-11-19 — the network layer's own send_down / send_up (copy-only)
+
+The module was regenerated from the wsn-codegen working tree on branch
+`v4-network-pair` (uncommitted; `npm run generate -- AppLayer <dir> --v4 --routing
+aodv`) and the AODV test code re-pasted with `tools/make_paste_aodv.mjs`: all 16
+edits applied with no anchor or block changed, `GUIDE.md` byte-identical, and the
+change in `edited/` is line for line the generated change. Staged now: `EbWsn.cc`
+ffe1053c, `EbWsn.h` a88e5cfc, `EbWsn.ned` 0902a8c2 (= `paste_aodv/edited/`;
+`original/` 749b0df9 / f89b18c4 / c7da20d2). clang `-fsyntax-only` 0 errors and 0
+warnings on `original/`, `edited/` and `no_test_support/`.
+
+What changed in the generated part: uM6 carries the network-layer pair, copy-only.
+`sendDown(x, pkt, fwdr, data)` guards and writes `channel` and the wire copies
+`vPktFwdr`/`vPktData` and erases nothing; `handleLowerPacket(x, pkt, nbrs, fwdr,
+data)` guards and clears them; the arrival stages them (with rollback) and still
+restores every field on the local chunk; `find_neighbours` is realised by the radio;
+`txRealised` is gone (`channel` limits the sender to one transmission per packet);
+the model method no longer counts `receivedCount`. The test code's RREP, HELLO and
+RERR interception sits at the `_wire` cast, above the echo test, the counter and
+the new staging, as before. PActivate (`b162770`) comes along: one NED parameter
+(`safetyThreshold`, a `par` line in each `.sca`), never used here. A control build
+of HEAD (`6592b3a`) + the same paste ran Route360 #0 and Hello360 #0 with every
+scalar equal to the recorded runs.
+
+Predictions were written before the run and held exactly:
+
+- Unchanged: every event number (Control #26590; Route360 #29329 #26227 #30730
+  #28229 #31588; Hello360 #37030 #35901 #37018 #39993 #37671; FailSensor5 #59982;
+  FailSensor6 #217735; Baseline #147664 #123630 #123118 #123509 #129334; the
+  `allowedHelloLoss = 2` and 19.2 kbps reruns at their recorded events); every
+  scalar except one (below); all 12 tree pictures byte-identical; `route.mjs` GREEN
+  ×5, `fail.mjs` GREEN on FailSensor5/6 and the Hello360 report unchanged,
+  `tree_svg.mjs` 12/12, `baseline_route.mjs` and `compare_aodv.mjs` output identical
+  (37/40 hop count, 29/40 next hop); `invariants.sh` GREEN on all 26 v4 runs;
+  `type_check.sh` and `leak_check.sh` GREEN on Route360 #0, Hello360 #0 and
+  FailSensor5 #0 (0 stuck), staged module restored after each.
+- Moved: `"packets received"` on each `generic.np` halves to `fired:send_up`
+  (Route360 #0 total 640 -> 320). The old model method also did
+  `receivedCount++`, so each accepted model frame was counted twice.
+- Per node, every run: accept + duplicates = `send_up` = model arrivals (no copy
+  declined) and `update_nbr` = `send_up`; `send_up` + the test code's own
+  receptions ≤ MAC Rx, the rest being unicast RREPs SMAC decodes before its address
+  test, unchanged.
+- Residues at the end (probe on Route360 #0 and Control, model scalars equal to the
+  staged run): `channel` = the node's own transmissions (10 per node in Route360
+  #0); `vPktFwdr`/`vPktData` 0 on every sensor (a later accepted copy clears them)
+  and = its `send_down` on the sink (its only neighbour, sensor6, has sent each RREQ
+  before the sink forwards it); `envNeighbours`, `sentDown`, `sentUp` 0.
+
+Not re-measured here: `similarity_aodv.mjs` (the generated `sendDown` and
+`handleLowerPacket` bodies changed). Evidence:
+`scratch/v4_network_pair_2026-11-19/task4/`.
