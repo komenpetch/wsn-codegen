@@ -137,8 +137,8 @@ support:
 
 | Scope | Precision | Recall | F |
 |---|---|---|---|
-| the 21 functions the structure needs (20 defined, 0 statement-identical) | 31.89 % | 25.56 % | 28.37 % |
-| all three files (`.h`, `.cc`, `.ned` against `Aodv.h`, `.cc`, `.ned`) | 4.25 % | 9.98 % | 5.96 % |
+| the 21 functions the structure needs (20 defined, 0 statement-identical) | 33.44 % | 25.56 % | 28.97 % |
+| all three files (`.h`, `.cc`, `.ned` against `Aodv.h`, `.cc`, `.ned`) | 4.52 % | 9.98 % | 6.22 % |
 
 The 21 are chosen from the 51 functions in `Aodv.cc`. Of the other 30, 15 are not needed here (the
 data path, route expiry, RREP-acknowledgement, gratuitous replies, the blacklist, the link-break
@@ -150,8 +150,11 @@ The generated code alone scores 0 on the 21 functions, because the routing logic
 part; what the generator contributes shows in the four RREQ names it carries and in the run
 results, not in this table. The network pair (2026-11-19) and the arrival split (2026-11-21) do
 not touch the 21; they changed the whole-file counts and matched nothing new (three files: recall
-10.09 % before the split, 9.98 % after). The guard-chain change of 2026-11-23 left every
-similarity figure as it was.
+10.09 % before the split, 9.98 % after). The complexity steps of 2026-11-23 to 24 left the recall
+alone (25.56 % on the 21, 9.98 % on three files). Precision on the 21 rose from 31.89 to 33.44 %,
+and on three files from 4.25 to 4.52 %, because statements left `createRREQ` for shared guard
+helpers; the 103 matched statements are the same, so the code did not come closer. All figures
+were re-run on 2026-11-30 on the generator at `eb93321`.
 
 ## Code complexity
 
@@ -160,47 +163,49 @@ six keys for a reliable program (the method is on the [case studies](index.md) p
 
 | Key | Indicator | Module (generated and pasted) | `Aodv.cc` |
 |---|---|---|---|
-| | functions | 172 | 58 |
-| control structure | CCN total / average | 683 / 3.97 | 264 / 4.55 |
-| | functions above CCN 10 / above 20 | 18 / 1 | 7 / 2 |
-| | highest CCN | `runDeliveryEvents` 23, `createRREQ` 20, `handleRREQ` 18 | `handleRREQ` 25, `handleRREP` 21, `datagramForwardHook` 18 |
+| | functions | 182 | 58 |
+| control structure | CCN total / average | 583 / 3.20 | 264 / 4.55 |
+| | functions above CCN 10 / above 20 | 9 / 0 | 7 / 2 |
+| | highest CCN | `handleRREQ` 18, `initialize` 14, `handleRREP` 14 | `handleRREQ` 25, `handleRREP` 21, `datagramForwardHook` 18 |
 | | deepest brace nesting; `goto` | 5; 0 | 5; 0 |
-| execution time | deepest loop nesting; functions with nested loops | 2; 3 | 0; 0 |
+| execution time | deepest loop nesting; functions with nested loops | 1; 0 | 0; 0 |
 | exception handling | divisions with an unchecked divisor | 0 | 0 |
-| | `at()` calls / with no lookup before them | 47 / 4 | 0 / 0 |
+| | `at()` calls / with no lookup before them | 35 / 4 | 0 / 0 |
 | | `throw`; `ASSERT`; `try`/`catch` | 4; 6; 0 | 5; 15; 0 |
-| meaningful variable | names of one or two characters | 24 of 158 (15.2 %) | 5 of 102 (4.9 %) |
-| program structure | lines of code in functions, average per function | 1,799, 10.5 | 948, 16.3 |
-| | functions above 50 lines | 5 | 3 |
-| program description | comment lines; functions with a header comment | 25.5 %; 37.8 % | 30.6 %; 5.2 % |
+| meaningful variable | names of one or two characters | 27 of 158 (17.1 %) | 5 of 102 (4.9 %) |
+| program structure | lines of code in functions, average per function | 1,680, 9.2 | 948, 16.3 |
+| | functions above 50 lines | 4 | 3 |
+| program description | comment lines; functions with a header comment | 28.5 %; 41.2 % | 30.6 %; 5.2 % |
 
-By origin: the 106 generated functions average CCN 4.43, the 58 hand-written ones (the ported
-AODV logic) 2.19, and the 8 generated functions the test code edits 10.75. The highest is the
-generated delivery loop `runDeliveryEvents` (23); the edited methods come next (`createRREQ` 20,
-`handleRREQ` 18, `initialize` 14): generated methods with the ported AODV steps pasted into them.
-The arrival `handleLowerPacket`, which stages the medium and the wire copies and has the RREP,
-HELLO and RERR interception pasted at its top, was 28 until it was split into helpers
-(2026-11-21) and is no longer among the three highest.
+By origin: the 116 generated functions average CCN 3.31, the 58 hand-written ones (the ported
+AODV logic) 2.19, and the 8 generated functions the test code edits 9.00. The highest are edited
+methods (`handleRREQ` 18, `initialize` 14) and the ported `handleRREP` (14); the highest generated
+function is the arrival `handleLowerPacket` at 13. The arrival stages the medium and the wire
+copies and has the RREP, HELLO and RERR interception pasted at its top; it was 28 until it was
+split into helpers (2026-11-21).
 
 **History.** The average was 4.23 after the network pair (2026-11-19), 4.16 after the arrival
-split (2026-11-21) and is 3.97 after the guard-chain change of 2026-11-23, which removed 32
-repeated checks in this module (14 domain checks, 18 null tests) and no guard of the model. AODV
-was already below INET's AODV (4.55) and stays below it, so for AODV the change moves the number
-without changing which side it is on. The runs are unchanged (every scalar equal, every picture
-identical): that supports unchanged behaviour in the tested scenarios, and says nothing about
-complexity.
+split (2026-11-21), 3.97 after the guard-chain change of 2026-11-23, and is 3.20 after the five
+further generator steps of 2026-11-23 to 24, the same steps as MintRoute's (see its page): the
+total went from 683 to 583 while the function count rose from 172 to 182. The model's guards stay
+in the Event-B; in the C++ an event method no longer re-checks what its only caller, the binder,
+has just established, and the guard runs that related events share are written once. The runs are
+unchanged (every scalar equal, every picture identical): that supports unchanged behaviour in the
+tested scenarios, and says nothing about complexity.
 
-- **This is the one case where the module's average is below the baseline's.** INET's AODV
-  concentrates its logic in a few long handlers; the module spreads the same work over the
-  model's events and the ported functions, which are shorter.
+- **The module's average is below the baseline's here, as in the other two as scored.** INET's
+  AODV concentrates its logic in a few long handlers; the module spreads the same work over the
+  model's events and the ported functions, which are shorter. The reading depends on what is
+  counted: on function definitions in `.cc` files alone it is 4.65 against 5.11, and with INET's
+  generated message class counted (400 functions, average 2.85) INET's AODV is the lower.
 - **The four `at()` calls without a lookup are safe in context.** Two are
   `std::vector::at` inside the `UnreachableNode` array accessors, which check the index
   themselves; one is in `updateNbrCounters`, where a guard and the model's invariant put the key
   in the table first; the last is in `sendRREP`, which is called only after `handleRREQ` has
   created the reverse route it looks up.
-- **Most short names are the model's.** 21 of the 24 occur in the generated functions, which keep
-  the Event-B parameter names (`x`, `nb`, `nh`, `pkt`) so each line can be traced to its clause;
-  the ported code has 5 (`f`, `v`, `n`, `i`, `j`).
+- **Most short names are the model's.** The generated functions keep the Event-B parameter names
+  (`x`, `nb`, `nh`, `pkt`) so each line can be traced to its clause; the ported code has 5 (`f`,
+  `v`, `n`, `i`, `j`).
 
 ## What it does not show
 

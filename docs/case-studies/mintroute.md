@@ -146,7 +146,7 @@ checked unchanged by that removal.
 |---|---|---|---|
 | the 14 methods the structure covers, generated code only | 21.91 % | 28.70 % | 24.85 % |
 | 18 functions: those 14 plus the 4 of the parent choice (`chooseParent`, `evaluateCost`, `updateEst`, `updateNeighborTable`) | 33.52 % | 43.21 % | 37.75 % |
-| all three files (`.h`, `.cc`, `.ned` against `MintRoute.h`, `.cc`, `.ned`) | 10.44 % | 31.84 % | 15.72 % |
+| all three files (`.h`, `.cc`, `.ned` against `MintRoute.h`, `.cc`, `.ned`) | 11.17 % | 31.84 % | 16.54 % |
 
 All 14 baseline method names exist in the generated module; 3 of the 14 are statement-identical
 (`handleSelfMessage`, `setDownControlInfo`, `resolveBroadcast`), and 4 of the 18 with the parent
@@ -156,8 +156,11 @@ model's bodies. The network pair (2026-11-19) matched no new statement; precisio
 scored `handleLowerPacket` is the arrival, which now stages the medium and the wire copies.
 Since the arrival split (2026-11-21) the arrival is scored together with its four helpers, in call
 order, so moving statements into helpers cannot raise the score (the 18 functions were 34.47 /
-43.21 / 38.35 % before it). The guard-chain change of 2026-11-23 left every similarity figure as
-it was: it removes terms inside conditions, and the scorer counts statements.
+43.21 / 38.35 % before it). The complexity steps of 2026-11-23 to 24 left every function-level
+figure as it was. The three-file figures moved only by statement count (precision 10.44 to
+11.17 %, F 15.72 to 16.54 %), because shared helpers and shared guard runs moved statements, not
+because the code came closer to the baseline. All figures were re-run on 2026-11-30 on the
+generator at `eb93321`.
 
 ## Code complexity
 
@@ -166,33 +169,46 @@ of the six keys for a reliable program (the method is on the [case studies](inde
 
 | Key | Indicator | Module (generated and pasted) | `MintRoute.cc` |
 |---|---|---|---|
-| | functions | 128 | 31 |
-| control structure | CCN total / average | 557 / 4.35 | 114 / 3.68 |
-| | functions above CCN 10 / above 20 | 15 / 1 | 2 / 0 |
-| | highest CCN | `runDeliveryEvents` 23, `chooseParent` 19, `create_routePkt` 17 | `chooseParent` 17, `initialize` 11 |
+| | functions | 137 | 31 |
+| control structure | CCN total / average | 469 / 3.42 | 114 / 3.68 |
+| | functions above CCN 10 / above 20 | 7 / 0 | 2 / 0 |
+| | highest CCN | `chooseParent` 19, `initialize` 14, `handleLowerPacket` 13 | `chooseParent` 17, `initialize` 11 |
 | | deepest brace nesting; `goto` | 5; 0 | 3; 0 |
-| execution time | deepest loop nesting; functions with nested loops | 2; 3 | 1; 0 |
+| execution time | deepest loop nesting; functions with nested loops | 1; 0 | 1; 0 |
 | exception handling | divisions with an unchecked divisor | 1 | 1 |
-| | `map::at` calls / with no lookup before them | 43 / 1 | 0 / 0 |
+| | `map::at` calls / with no lookup before them | 33 / 1 | 0 / 0 |
 | | `throw`; `try`/`catch` | 4; 0 | 4; 0 |
-| meaningful variable | names of one or two characters | 24 of 115 (20.9 %) | 7 of 56 (12.5 %) |
-| program structure | lines of code in functions, average per function | 1,382, 10.8 | 496, 16.0 |
+| meaningful variable | names of one or two characters | 27 of 115 (23.5 %) | 7 of 56 (12.5 %) |
+| program structure | lines of code in functions, average per function | 1,283, 9.4 | 496, 16.0 |
 | | functions above 50 lines | 1 | 3 |
-| program description | comment lines; functions with a header comment | 25.1 %; 35.2 % | 7.0 %; 9.7 % |
+| program description | comment lines; functions with a header comment | 28.4 %; 39.4 % | 7.0 %; 9.7 % |
 
-By origin: the 103 generated functions average CCN 4.53, the 19 hand-written ones (the parent
-choice and its route fields) 2.37, and the 6 generated functions the test code edits 7.50.
+By origin: the 112 generated functions average CCN 3.38, the 19 hand-written ones (the parent
+choice and its route fields) 2.37, and the 6 generated functions the test code edits 7.50;
+`chooseParent` (19) and `initialize` (14) are the two highest in the module.
 
 **History, and the target.** The module's average was 4.67 after the network pair (2026-11-19),
-4.56 after the arrival was split into helpers (2026-11-21), and is 4.35 after a guard-chain change
-to the generator (2026-11-23). That change drops a repeated domain check or null test where an
-earlier guard in the same method has already settled it: 27 checks in this module, none of the
-model's guards, no event method and no function. The advisor asked for the average to be below
-the baseline's. **That was not achieved:** 4.35 is above the INET port (3.68) and above a second,
-closer baseline built from MiXiM's own code (3.87); getting under 3.87 would need a total of 495
-or less, and the total is 557. The runs are a separate matter: all 34 runs ended at their recorded
-events with every scalar equal and every picture identical. That supports unchanged behaviour in
-the tested scenarios; it says nothing about the complexity target.
+4.56 after the arrival was split into helpers (2026-11-21), 4.35 after a guard-chain change
+(2026-11-23), and is 3.42 after five further steps in the generator (2026-11-23 to 24). In order:
+dropping a type test that another guard implies, and accumulating the delivery round's result with
+`|=` (4.23); not repeating in the creating events the guards their binder has already made
+true (4.11); one helper each for the repeated erase, membership test and chunk test (3.95); the
+guard runs that related events share, written once with each Event-B clause above its guard
+(3.62); and one iteration skeleton for the binders (3.42). The total went from 557 to 469 while
+the function count rose from 128 to 137, because the shared parts are functions: about 0.24 of
+the fall in the average is those nine functions, and 469 over 128 functions would be 3.66. Also,
+13 of the CCN removed come from writing `if (f()) _any = true;` as `_any |= f();`, which the count
+does not see; written as an `if` the module would be 482.
+
+As scored, the advisor's request is met: 3.42 is below the INET port (3.68) and below a second,
+closer baseline built from MiXiM's own code (3.87). The total is not below (469 against 114 and
+147), and the reading depends on what is counted. With the baseline's generated message class
+counted (158 functions, average 2.75) the module is above it, and on function definitions in `.cc`
+files alone the module is 4.66 against 4.32. An event method also no longer re-checks what its only
+caller, the binder, has just established; the model's guards are unchanged in the Event-B. The
+runs are a separate matter: all 34 runs ended at their recorded events with every scalar equal and
+every picture identical. That supports unchanged behaviour in the tested scenarios; it says nothing
+about the complexity target.
 
 - **The flagged items are safe in context.** The unchecked division is `% estimateToRouteRatio`,
   ported line for line from `MintRoute.cc`, which has the same one; the divisor is a NED parameter
@@ -201,9 +217,10 @@ the tested scenarios; it says nothing about the complexity target.
   total on that table.
 - **The short names are the model's.** Event-B parameters are `x`, `y`, `nb`, `nh`, `pkt`, and the
   generated code keeps them so that each line can be traced back to its clause.
-- **The nested loops are the scheduler's.** The two receive events bind a packet and a receiver by
-  walking a map from packets to sets of nodes, and `runDeliveryEvents` repeats its round, at most
-  64 times, around the drains that walk the pending pairs.
+- **No function has nested loops now.** The binders walk their pairs, keys and sets through three
+  shared iteration helpers (`forEachPair`, `forEachKey`, `forEachMember`), so the scanner finds a
+  loop depth of at most 1. `runDeliveryEvents` still repeats its round, at most 64 times, around
+  the drains that walk the pending pairs; its brace nesting of 5 is the deepest in the module.
 
 ## What it does not show
 

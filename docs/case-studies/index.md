@@ -26,17 +26,19 @@ baseline:
 |---|---|---|---|---|---|
 | SensorApp V2 | INET `SensorApp` | 15 of 15 | 100 % | 100 % | 100 % |
 | MintRoute | INET's MintRoute port | 18 | 33.52 % | 43.21 % | 37.75 % |
-| AODV | INET's `Aodv` | 21 | 31.89 % | 25.56 % | 28.37 % |
+| AODV | INET's `Aodv` | 21 | 33.44 % | 25.56 % | 28.97 % |
 | DSR | DSR-UU, the modified copy | 25 | 40.65 % | 16.06 % | 23.03 % |
 
 SensorApp V2 is the paper's figure, measured at commit `7ca40c2`. The MintRoute and AODV rows were
-last moved on 2026-11-21, and re-run unchanged on 2026-11-23. Structure 4 took the network
-layer's own `send_down`/`send_up` on 2026-11-19. That change matched no new statement. It added
-generated statements to the arrival `handleLowerPacket`, which MintRoute's 18 score, so their
-precision fell; AODV's 21 do not include it. On 2026-11-21 the arrival was split into one helper
-per job and is scored together with its helpers, in call order, which moved MintRoute slightly and
-left AODV's 21 as they were. The guard-chain change of 2026-11-23 left every similarity figure as it
-was. **The DSR row was measured on 2026-11-28**, after DSR was rebuilt from DSR-UU; it replaces
+re-run on 2026-11-30 on the generator at `eb93321`, the version on `main`. Structure 4 took the
+network layer's own `send_down`/`send_up` on 2026-11-19; that matched no new statement and lowered
+MintRoute's precision, because the scored `handleLowerPacket` is the arrival. On 2026-11-21 the
+arrival was split into one helper per job and is scored together with its helpers, in call order.
+The complexity steps of 2026-11-23 to 24 moved statements into shared helpers and left MintRoute's
+rows as they were; AODV's precision on the 21 rose from 31.89 to 33.44 % because statements left
+`createRREQ`, while the 103 matched statements, and so the recall, did not change. These rows say
+the functions have the baseline's names and part of its statements; they do not say the code moved
+closer. **The DSR row was measured on 2026-11-28**, after DSR was rebuilt from DSR-UU; it replaces
 the earlier figures against a baseline written for this project.
 
 **Behaviour**, one line per case study:
@@ -69,23 +71,30 @@ the measurement support removed):
 | Case study | Functions | Total CCN | Average CCN | Functions above CCN 10 | Highest CCN |
 |---|---|---|---|---|---|
 | SensorApp V2 | 32 / 16 | 133 / 43 | 4.16 / 2.69 | 2 / 0 | 14 / 10 |
-| MintRoute | 128 / 31 | 557 / 114 | 4.35 / 3.68 | 15 / 2 | 23 / 17 |
-| AODV | 172 / 58 | 683 / 264 | 3.97 / 4.55 | 18 / 7 | 23 / 25 |
+| MintRoute | 137 / 31 | 469 / 114 | 3.42 / 3.68 | 7 / 2 | 19 / 17 |
+| AODV | 182 / 58 | 583 / 264 | 3.20 / 4.55 | 9 / 7 | 18 / 25 |
 | DSR (against DSR-UU) | 167 / 318 | 592 / 1,397 | 3.54 / 4.39 | 10 / 33 | 16 / 43 |
 
 Each cell is *module / baseline*. CCN is McCabe's cyclomatic complexity of one
-function: 1 plus each `if`, `for`, `while`, `case`, `catch`, `&&`, `||` and `?`. The protocol
-rows were measured on 2026-11-23, after the network pair, the arrival split and a guard-chain
-change to the generator that removed repeated checks; SensorApp V2 (2026-11-17, generator
-`b162770`) is today's `--v2` output, not the paper's `7ca40c2` one, and none of the three changes
-touches structure 2. **The DSR row was measured on 2026-11-28** on the module rebuilt from
+function: 1 plus each `if`, `for`, `while`, `case`, `catch`, `&&`, `||` and `?`. The MintRoute and
+AODV rows were measured on 2026-11-30 on the generator at `eb93321`, after the network pair, the
+arrival split and the five complexity steps of 2026-11-23 to 24; SensorApp V2 (2026-11-17,
+generator `b162770`) is that day's `--v2` output, not the paper's `7ca40c2` one, and none of these
+changes touches structure 2. **The DSR row was measured on 2026-11-28** on the module rebuilt from
 DSR-UU, against DSR-UU's modified copy (adapted to this simulator, test logging removed; the
 unmodified source gives the same CCN figures); see the [DSR page](dsr.md).
 
-MintRoute's average (4.35) is still above its baseline's (3.68): the request that it be below
-was not met. AODV's is below INET's, and DSR's is below DSR-UU's. Behaviour is a separate
-question from complexity: the runs are unchanged by these changes, which says the modules behave
-as before in the tested scenarios, not that the complexity is lower than the baseline's.
+As scored, every protocol module's average is below its baseline's: MintRoute 3.42 against 3.68,
+AODV 3.20 against 4.55, DSR 3.54 against 4.39. Three things limit that reading. The totals are not
+below (MintRoute 469 against 114, AODV 583 against 264), because the module carries the whole
+Event-B model. About a quarter of the fall in MintRoute's average since 4.35 is the nine helper
+functions the changes added, and 13 CCN per module come from writing an accumulation as `|=`,
+which the count does not see. And it depends on what is counted: with the baseline's generated
+message class counted, INET's MintRoute (158 functions, 2.75) and INET's AODV (400 functions, 2.85)
+are below the module, and on function definitions in `.cc` files alone MintRoute is 4.66 against
+4.32 and AODV 4.65 against 5.11. Behaviour is a separate question from complexity: the runs are
+unchanged by these changes, which says the modules behave as before in the tested scenarios, not
+that the complexity is lower than the baseline's.
 
 How to read the complexity table:
 
@@ -97,18 +106,18 @@ How to read the complexity table:
   model, so in MintRoute and AODV it has two to four times as many functions as the baseline and
   its total grows with them. DSR-UU is a full DSR with data and maintenance code, so there the
   baseline is the larger.
-- **Most of the complexity is in the generated event methods.** Every guard of an Event-B event is
-  one `if`, so an event with many guards scores high: the highest in the MintRoute and AODV modules
-  are the creating events (22 to 23), `runDeliveryEvents` (23) and the arrival `handleLowerPacket`
-  (23 to 28), which stages the medium and the wire copies and rolls them back if the delivery is
-  declined. By origin, in those two the generated functions average 4.6 to 4.9, the hand-written
-  test code 1.9 to 2.4, and the few generated functions the test code edits 7.5 to 13.6. The DSR
-  module, measured later, averages 3.31 generated, 3.60 hand-written (the ported DSR-UU
-  functions, the highest `dsr_srt_split_both` at 16) and 6.63 edited.
+- **Where the complexity is.** Every guard of an Event-B event is one `if`, so an event with many
+  guards scores high. The generator now writes once the guards a binder has already made true, and
+  the guard runs that related events share as one function each, so no generated function is above
+  13 in MintRoute, AODV or DSR. The highest in each module is a function with test code in it
+  (`chooseParent` 19, `handleRREQ` 18, `dsr_srt_split_both` 16). By origin the generated functions
+  average 3.31 to 3.38, the hand-written test code 2.19 to 3.60 (DSR's is the ported DSR-UU code),
+  and the few generated functions the test code edits 6.63 to 9.00.
 - **The counter is a small C++ scanner, not a compiler.** Its CCN figures were checked against a
   second, separately written counter, which gives the same highest functions and the same counts
   above 10.
-- **No module and no baseline uses `goto` or `try`/`catch`.**
+- **No module uses `goto`, and no module or baseline uses `try`/`catch`.** DSR-UU, the DSR
+  baseline, has 31 `goto`s.
 
 ## What the case studies do not show
 
