@@ -56,15 +56,14 @@ generated module and marked line by line.
 
 ## Try it
 
-1. Download the example project, [shdecom-project.zip](downloads/shdecom-project.zip): the
-   application-layer chain of the pattern, three machines and one context, from the
-   repository's own test fixture.
-2. Open the [tool](https://komenpetch.github.io/wsn-codegen/), choose **or load a .zip**, and
-   pick the file.
-3. Press **Generate → save**. Three files arrive. The tool emits structure 3, the network-layer
-   module.
+1. Open the [tool](https://komenpetch.github.io/wsn-codegen/) and load your Rodin project, as a
+   folder or a *.zip*.
+2. Press **Generate → save**. Three files arrive. The tool emits structure 4, the network-layer
+   module, and needs a project whose contexts split the control packet type.
 
-To see the same result without running anything, the generated files are here:
+An example project, [shdecom-project.zip](downloads/shdecom-project.zip) (the application-layer
+chain from the repository's own test fixture), runs from the command line only: it declares no
+control split, so the web tool refuses it. Its generated files are here:
 [structure 2](downloads/shdecom-generated-structure2.zip) (the application module, the
 default of the command line) and
 [structure 3](downloads/shdecom-generated-structure3.zip) (the network-layer module).

@@ -5,16 +5,16 @@ import { readFolder, readZip, writeTree } from "./io/fileOutput";
 type EbFiles = { name: string; xml: string }[];
 
 // The page does one thing: one project in, one module out. It always emits
-// structure 3 (structure 2's module carrying the bundled PPkt + PRouteTable
-// extension) from the leaf machine, which the whole chain merges into.
+// structure 4, the final version (structure 3's PPkt + PRouteTable module plus
+// the next-hop design), from the leaf machine, which the whole chain merges into.
 //
 // ⚠ The target-machine and structure selectors were removed on purpose
-// (2026-10-06). Structures 1 and 2 are paper2's V1/V2 compare-table artifacts
+// (2026-10-06). Structures 1 to 3 are earlier versions; 1 and 2 are paper2's compare-table artifacts
 // and a non-leaf target exists for MintRoute, whose leaf M5 does not compile;
-// both stay reachable from the command line (`--v1/--v2`, `--machine`). A
+// all stay reachable from the command line (`--v1/--v2/--v3`, `--machine`). A
 // project the extension does not fit is REFUSED by the engine, with a message
 // pointing there, rather than silently given another structure.
-const STRUCTURE = 3;
+const STRUCTURE = 4;
 
 export default function App() {
   const [log, setLog] = useState<string[]>([]);
@@ -90,7 +90,7 @@ export default function App() {
       // in the console object below, so it cannot be quoted out of context.
       const t0 = performance.now();
       // The pattern extension ships inside the tool, so there is no second
-      // project to upload: the leaf, structure 3, nothing else to choose.
+      // project to upload: the leaf, structure 4, nothing else to choose.
       const tree = generateMerged(files, outputName.trim(), STRUCTURE);
       const genMs = performance.now() - t0;
 
@@ -224,13 +224,6 @@ export default function App() {
       </div>
 
       <p className="mt-2 text-xs text-gray-500">…or drag a .zip anywhere onto this page.</p>
-      <p className="mt-1 text-xs text-gray-500">
-        No Rodin project handy?{" "}
-        <a className="text-blue-700 underline" href={`${import.meta.env.BASE_URL}docs/downloads/shdecom-project.zip`}>
-          Download the example project
-        </a>
-        {" "}and load it as a .zip.
-      </p>
 
       {machines.length > 0 && (
         <div className="mt-5 flex max-w-2xl flex-wrap items-end gap-4 rounded border border-gray-200 bg-white p-4">

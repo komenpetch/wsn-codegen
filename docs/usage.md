@@ -10,9 +10,8 @@ Both use the same engine and produce the same three files.
 <https://komenpetch.github.io/wsn-codegen/>
 
 Nothing to install. Parsing and generation execute locally in the browser, so the model is
-never uploaded. No project to hand? Use the example,
-[shdecom-project.zip](downloads/shdecom-project.zip), and compare your result with
-[the generated files](downloads/shdecom-generated-structure3.zip).
+never uploaded. The example fixture is for the command line: structure 4, which the page emits,
+refuses it.
 
 1. **Load the project.** Choose a Rodin project *folder*, or a *zip* archive of one. It
    needs the `.bum` machines and the `.buc` contexts they see.
@@ -22,7 +21,7 @@ never uploaded. No project to hand? Use the example,
 3. **Generate**, then save. Where the browser supports the File System Access API you can
    write the three files straight into a directory; otherwise they download as an archive.
 
-The web page always emits **structure 3**, from the project's most-refined machine, with
+The web page always emits **structure 4**, from the project's most-refined machine, with
 nothing to choose. A project the network-layer extension does not fit is refused with a
 message that names the missing state and points to the command line (`--v2`); it is not
 given a different structure silently. An archive that holds two different files with the same

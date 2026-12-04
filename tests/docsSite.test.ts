@@ -140,12 +140,12 @@ describe("documentation site, built from the real docs/", () => {
       expect(await names(d), d).toEqual(["EbWsn.cc", "EbWsn.h", "EbWsn.ned"]);
   });
 
-  it("links the example project from the home page and from the tool", () => {
+  it("links the example project from the home page but not from the tool", () => {
     const home = readFileSync(join(out, "index.html"), "utf8");
     expect(home).toContain('href="downloads/shdecom-project.zip"');
     expect(home).not.toContain("Four emitted structures");
     const app = readFileSync(join(__dirname, "..", "src", "App.tsx"), "utf8");
-    expect(app).toContain("docs/downloads/shdecom-project.zip");
+    expect(app).not.toContain("shdecom-project.zip");
   });
 
   it("gives the four case-study pages the same sections in the same order", () => {

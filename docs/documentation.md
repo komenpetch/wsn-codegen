@@ -301,7 +301,7 @@ built, so they match the current generator.
 |---|---|
 | [shdecom-project.zip](downloads/shdecom-project.zip) | the input: three machines (`pM1`, `uM2`, `pM3`) and one context, as Rodin writes them |
 | [shdecom-generated-structure2.zip](downloads/shdecom-generated-structure2.zip) | `EbWsn.h`, `EbWsn.cc`, `EbWsn.ned` from `--v2` |
-| [shdecom-generated-structure3.zip](downloads/shdecom-generated-structure3.zip) | the same three files from `--v3`, the network-layer module the web page emits |
+| [shdecom-generated-structure3.zip](downloads/shdecom-generated-structure3.zip) | the same three files from `--v3`, the network-layer module |
 
 **Reference.**
 
