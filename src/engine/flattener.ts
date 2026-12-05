@@ -1,4 +1,5 @@
 import type { RawModel, RawMachine, RawEvent, FlatMachine, FlatEvent } from "./types";
+import { OVERRIDE_GLYPHS } from "./text";
 
 // The machine `m` refines, or undefined when it refines nothing and is therefore a base.
 //
@@ -89,7 +90,7 @@ export function flatten(model: RawModel, target: string): FlatMachine {
         label: ev.label,                                       // most-refined label wins
         parameters: dedupe([...(prior?.parameters ?? []), ...ev.parameters]),
         guards: dedupe([...(prior?.guards ?? []), ...ev.guards.map((g) => g.text)]),
-        actions: dedupe([...(prior?.actions ?? []), ...ev.actions.map((a) => a.text)]),
+        actions: dedupeClauses([...(prior?.actions ?? []), ...ev.actions.map((a) => a.text)]),
       });
       refinedKeys.add(key);
     }
@@ -118,3 +119,16 @@ export function flatten(model: RawModel, target: string): FlatMachine {
 }
 
 function dedupe<T>(xs: T[]): T[] { return [...new Set(xs)]; }
+
+// Rodin spells relational override three ways, and an input and a bundled pattern
+// file can differ. Compared as text, one action was kept twice and the transmit
+// events stamped the sender twice. The first spelling seen is the one kept.
+const OVERRIDE = new RegExp(`[${OVERRIDE_GLYPHS}]`, "g");
+function dedupeClauses(xs: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const x of xs) {
+    const key = x.replace(OVERRIDE, OVERRIDE_GLYPHS[0]);
+    if (!seen.has(key)) seen.set(key, x);
+  }
+  return [...seen.values()];
+}

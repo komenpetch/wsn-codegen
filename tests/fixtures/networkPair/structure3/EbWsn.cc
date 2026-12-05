@@ -1054,7 +1054,6 @@ bool EbWsn::start_tx_controlPkt(Node x, PktId pkt, int lsno) {
     sentDown.insert({x, pkt});
     ensurePkt(pkt)->setFwdrAddr(x); live_pktFwdr.insert(pkt);
     ndBuff.erase({x, pkt});
-    ensurePkt(pkt)->setFwdrAddr(x); live_pktFwdr.insert(pkt);
     linkSeqNo[x] = lsno;
     ensurePkt(pkt)->setNetSeqNo(lsno);
     return true;
@@ -1074,7 +1073,6 @@ bool EbWsn::start_tx_otherPkt(Node x, PktId pkt) {
     sentDown.insert({x, pkt});
     ensurePkt(pkt)->setFwdrAddr(x); live_pktFwdr.insert(pkt);
     ndBuff.erase({x, pkt});
-    ensurePkt(pkt)->setFwdrAddr(x); live_pktFwdr.insert(pkt);
     return true;
 }
 

@@ -67,6 +67,29 @@ describe("flattener", () => {
     expect(flat.events.map((e) => e.label)).not.toContain("step"); // ancestor re-keyed away
   });
 
+  it("counts one override written with two of Rodin's glyphs as one clause", () => {
+    // The input writes override as U+E103 and a bundled pattern file as U+2295.
+    // Compared as text they were two actions, so a transmit event stamped the
+    // sender twice.
+    const g = (label: string, text: string) => ({ label, text });
+    const over = (glyph: string) => `f ≔ f ${glyph} {p ↦ x}`;
+    const step = (glyph: string, refines?: string) => ({
+      label: "step", refines, extended: false, parameters: ["p", "x"],
+      guards: [], actions: [g("a1", over(glyph))] });
+    for (const other of ["⊕", "⊴"]) {
+      const model: RawModel = {
+        contexts: [],
+        machines: [
+          { name: "A", sees: [], variables: ["f"], invariants: [], events: [step("")] },
+          { name: "B", refines: "A", sees: [], variables: ["f"], invariants: [],
+            events: [step(other, "step")] },
+        ],
+      };
+      const ev = flatten(model, "B").events.find((e) => e.label === "step")!;
+      expect(ev.actions).toEqual([over("")]);   // the first spelling is kept
+    }
+  });
+
   it("throws on a refinement cycle instead of hanging", () => {
     const model: RawModel = {
       contexts: [],

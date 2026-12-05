@@ -196,6 +196,8 @@ describe("structure 4 binds the network pair when the model carries one", () => 
   it("structure 3 is untouched", () => {
     // Snapshot taken with the generator as it was BEFORE this change, so any
     // byte structure 3 moves fails here (O1).
+    // Re-recorded once since: the flattener now counts one override written with
+    // two glyphs as one clause, which removed two repeated sender stamps.
     const snapDir = resolve(FIXTURES, "structure3");
     const now = byName(generateMerged(loadProject("AppLayer"), undefined, 3));
     const names = readdirSync(snapDir).sort();
