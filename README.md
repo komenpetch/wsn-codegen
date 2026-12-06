@@ -46,8 +46,10 @@ npm run preview     # http://localhost:4173/wsn-codegen/
 
 1. Click **Load Event-B folder** (or **load a .zip**, or drag a `.zip` onto the page). No model handy?
    Use the bundled **`tests/fixtures/shdecom`** folder (`pM1.bum` / `uM2.bum` / `pM3.bum`).
+   Which module you get is read from the model and never asked: an application module when it
+   names no sink (as this fixture does), otherwise a network module for MintRoute, AODV or DSR.
 2. The tool lists **every machine** it detects and the module they merge into (the most-refined
-   machine; the output name defaults to `<Leaf>Wsn` and is editable). Click **Generate → save** —
+   machine; the output name defaults to `EbWsn` and is editable). Click **Generate → save** —
    it merges the whole chain into one module.
 3. Choose where to write the three files:
    - **Chrome / Edge** — a native folder picker writes them directly (File System Access API).

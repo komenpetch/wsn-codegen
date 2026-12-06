@@ -10,8 +10,7 @@ Both use the same engine and produce the same three files.
 <https://komenpetch.github.io/wsn-codegen/>
 
 Nothing to install. Parsing and generation execute locally in the browser, so the model is
-never uploaded. The example fixture is for the command line: structure 4, which the page emits,
-refuses it.
+never uploaded.
 
 1. **Load the project.** Choose a Rodin project *folder*, or a *zip* archive of one. It
    needs the `.bum` machines and the `.buc` contexts they see.
@@ -21,12 +20,24 @@ refuses it.
 3. **Generate**, then save. Where the browser supports the File System Access API you can
    write the three files straight into a directory; otherwise they download as an archive.
 
-The web page always emits **structure 4**, from the project's most-refined machine, with
-nothing to choose. A project the network-layer extension does not fit is refused with a
-message that names the missing state and points to the command line (`--v2`); it is not
-given a different structure silently. An archive that holds two different files with the same
-name (two copies of one project, zipped from their parent folder) is refused as well, and the
-message names both paths.
+The page reads which module to generate from the project and asks nothing:
+
+| What the contexts declare | Module |
+|---|---|
+| no node named as a sink or destination | the application-layer module (structure 2) |
+| a sink in `ND` | the network-layer module (structure 4) for MintRoute |
+| a sink in a set of destinations | the network-layer module for AODV |
+| a sink, and a route of nodes for each packet (`X ∈ PKT → (ℕ ⇸ ND)` or `PKT ↔ (ℕ × ND)`) | the network-layer module for DSR |
+
+The route declaration is this tool's own convention for marking DSR; it only selects the
+module and adds nothing to it. The network-layer modules hold what the bundled patterns
+translate to. A protocol's route decisions are not generated.
+
+Everything comes from the project's most-refined machine. A project that names a sink but that
+the network-layer extension does not fit is refused with a message that names the missing state
+and points to the command line (`--v2`); it is not given a different structure silently. An
+archive that holds two different files with the same name (two copies of one project, zipped
+from their parent folder) is refused as well, and the message names both paths.
 
 ---
 
@@ -62,7 +73,7 @@ npm run generate -- <inputDir> <outDir> --v3
 npm run generate -- <inputDir> <outDir> --v4 --routing aodv
 ```
 
-`--routing flooding|aodv|dsr` chooses which control-packet split the bundled extension
+`--routing mintroute|aodv|dsr` chooses which control-packet split the bundled extension
 applies in structures 3 and 4. Without it the tool reads the project's shape: a project that
 declares a sink inside `ND` floods, a project that declares one among several destinations
 reads as AODV, and a project that names no sink floods. The input is never edited to choose.

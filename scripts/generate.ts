@@ -34,7 +34,7 @@ import { resolve } from "node:path";
 import { generate, generateMerged, machineNames, leafMachine, MODULE_NAME } from "../src/engine/pipeline";
 import { loadProject, resolveInput } from "./projects";
 import { carriesPattern, type EmitVersion } from "../src/engine/codeEmitter";
-import { ROUTINGS, routingProfile, checkRoutingStructure, type RoutingStyle } from "../src/engine/routing";
+import { CLI_ROUTINGS, routingFromCli, routingProfile, checkRoutingStructure } from "../src/engine/routing";
 
 const argv = process.argv.slice(2);
 const flag = argv.find((a) => /^--v[1234]$/.test(a));
@@ -50,20 +50,21 @@ const noDrain = argv.includes("--no-drain");
 const drain = !noDrain;
 const mIdx = argv.indexOf("--machine");
 const machine = mIdx >= 0 ? argv[mIdx + 1] : undefined;
-// Which of the pattern's control splits structures 3 and 4 apply: flooding
+// Which of the pattern's control splits structures 3 and 4 apply: mintroute
 // (MintRoute's ROUTE/BEACON), aodv (RTMCS's RREQ/RREP/RRER) or dsr. Without it the
 // tool reads the project's shape, and a project that names no sink floods. The
 // input is never edited to choose (user, 2026-09-27) -- the choice is made here.
 const rIdx = argv.indexOf("--routing");
 const routingArg = rIdx >= 0 ? argv[rIdx + 1] : undefined;
 // `dsr` (structure 4 only) is the AODV split under DSR's own context and DSR's
-// baseline names (design/V4_DSR_Plan.md). The list is the profiles' (routing.ts).
-if (rIdx >= 0 && !(ROUTINGS as readonly string[]).includes(routingArg ?? "")) {
-  const list = `${ROUTINGS.slice(0, -1).join(", ")} or ${ROUTINGS[ROUTINGS.length - 1]}`;
+// baseline names (design/V4_DSR_Plan.md). The names are routing.ts's.
+const parsedRouting = routingFromCli(routingArg);
+if (rIdx >= 0 && parsedRouting === null) {
+  const list = `${CLI_ROUTINGS.slice(0, -1).join(", ")} or ${CLI_ROUTINGS[CLI_ROUTINGS.length - 1]}`;
   console.error(`\n--routing takes ${list}, got ${routingArg ?? "nothing"}.\n`);
   process.exit(2);
 }
-const routing = routingArg as RoutingStyle | undefined;
+const routing = parsedRouting ?? undefined;
 // `mIdx + 1` is only a real index to skip when --machine was actually given.
 // Without that guard mIdx is -1, mIdx + 1 is 0, and the FIRST positional
 // argument silently disappears.

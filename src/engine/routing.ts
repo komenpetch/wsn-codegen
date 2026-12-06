@@ -75,6 +75,22 @@ export type RoutingStyle = keyof typeof PROFILES;
 /** Every routing, in the order the tool lists them. */
 export const ROUTINGS = Object.keys(PROFILES) as readonly RoutingStyle[];
 
+// The command line names a routing after its protocol (user, 2026-12-07). The
+// engine's key for MintRoute's is "flooding", what its control flood does; that
+// name is still read, so scripts written against it keep working.
+const CLI_NAMES: Record<string, RoutingStyle> = {
+  mintroute: "flooding", aodv: "aodv", dsr: "dsr",
+};
+
+/** What --routing offers. */
+export const CLI_ROUTINGS: readonly string[] = Object.keys(CLI_NAMES);
+
+/** The routing a --routing argument asks for, or null if it names none. */
+export function routingFromCli(arg: string | undefined): RoutingStyle | null {
+  if (arg === "flooding") return "flooding";
+  return arg !== undefined && Object.hasOwn(CLI_NAMES, arg) ? CLI_NAMES[arg] : null;
+}
+
 /**
  * The profile of a routing. Refuses a name that is not one: the type rules it
  * out, but an untyped caller (plain JS, or a cast) used to reach a lookup and

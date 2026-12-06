@@ -15,7 +15,8 @@ import { packetTypeLattice, type TypeLattice } from "./packetTypes";
 import { carryPacketOps, carryEvents, transmitEventsOf, receiveEventsOf, enablingEventsOf, senderQueuesOf, arrivalRequirementsOf, deliveryRequirementsOf, supersededEventsOf, drainEventsOf, deserialiseFieldsOf, transmitRecordsItsOwnFiring, senderSideDrainOf, hoistedReceiveEvents, senderFieldOf, mergeContexts } from "./packetOps";
 import { installAppTransmit, installAppReceive } from "./appTransmit";
 import { routeTableOf, bindRoutingTable, routeTablesOf, bindRouteEntries, installUnicast, routeTableOperationsOf, routeTableMembersOf, installRouteTableClasses } from "./routingTable";
-import { patternExtensionFor, controlSetOf, dataTypeOf, resolveRouting } from "./patternExtension";
+import { patternExtensionFor, controlSetOf, dataTypeOf, resolveRouting, namedRoutingOf } from "./patternExtension";
+import { routeRecordNames, withoutRouteRecords } from "./routeRecord";
 import { routingProfile, checkRoutingStructure, type RoutingStyle } from "./routing";
 import { structureProfile } from "./structure";
 import { packetIdentityOf, planMedium, eventsRealisedByMedium, COMMPATTERN_PAIR, DELIVER } from "./mediumBinding";
@@ -762,4 +763,28 @@ export function generateMerged(files: EbFiles, outputName?: string,
   const leaf = leafOf(raw);
   return emitOne(raw, leaf, outputName ?? MODULE_NAME, version,
     packetSourceFor(files, leaf, version, packetSource, routing), drain, routing);
+}
+
+/** What the web page made of an input. */
+export type InputKind = "application" | "MintRoute" | "AODV" | "DSR";
+
+const KIND: Record<RoutingStyle, InputKind> = { flooding: "MintRoute", aodv: "AODV", dsr: "DSR" };
+
+// What the web page generates. The model's shape decides and nothing is asked:
+//   no sink named                       the application module (structure 2)
+//   a sink                              the network module for MintRoute
+//   a sink inside a destination set     the network module for AODV
+//   a sink and a per-packet route       the network module for DSR
+export function generateForInput(files: EbFiles, outputName?: string):
+  { kind: InputKind; tree: GeneratedTree } {
+  const raw = parsedMachines(files);
+  const named = namedRoutingOf(raw.contexts);
+  if (!named) return { kind: "application", tree: generateMerged(files, outputName, 2) };
+  if (!routeRecordNames(raw).length)
+    return { kind: KIND[named], tree: generateMerged(files, outputName, 4) };
+  // The route record has done its job once DSR is chosen -- see routeRecord.ts.
+  return {
+    kind: "DSR",
+    tree: generateMerged(withoutRouteRecords(files, raw), outputName, 4, undefined, true, "dsr"),
+  };
 }

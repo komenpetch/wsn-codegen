@@ -145,6 +145,22 @@ export function resolveRouting(routing: RoutingStyle | undefined,
   return routing ?? routingStyleOf(contexts);
 }
 
+/**
+ * The routing the model's shape names, or null for a project that names no node
+ * as a destination. The translation still floods such a project (routingStyleOf's
+ * default), but a default is not a detection: the web page gives it the
+ * application module.
+ */
+export function namedRoutingOf(contexts: RawModel["contexts"]): RoutingStyle | null {
+  const declared = new Set(contexts.flatMap((c) => c.constants));
+  const nodeSets = nodeSetsOf(contexts);
+  const member = /^(\w+)\s*∈\s*(\w+)$/;
+  const namesANode = contexts
+    .flatMap((c) => c.axioms.map((a) => member.exec(a.text.trim())))
+    .some((m) => m !== null && declared.has(m[1]) && nodeSets.has(m[2]));
+  return namesANode ? routingStyleOf(contexts) : null;
+}
+
 // The machine `uM4` is authored against the app-layer pattern's own leaf name.
 const AUTHORED_AGAINST = "pM3";
 

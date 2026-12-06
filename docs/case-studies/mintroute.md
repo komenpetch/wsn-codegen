@@ -18,7 +18,7 @@ the control packet type, which is why it refuses the public example project. For
 split is the pattern's `ROUTE` and `BEACON` control types.
 
 ```bash
-npm run generate -- <pattern project> out --v4 --routing flooding
+npm run generate -- <pattern project> out --v4 --routing mintroute
 ```
 
 ## Generated and pasted

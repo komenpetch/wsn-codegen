@@ -191,9 +191,11 @@ everything the module needs is inside the three files.
 | `--v3` | 3 | `NetworkProtocolBase` + `INetworkProtocol`, shaped like INET's `MintRoute` | 3 | the bundled pattern extension: `PPkt` packet classes and the `PRouteTable` neighbour table, the flooding scheduler, the per-type send methods |
 | `--v4` | 4 | the same | 3 | structure 3 plus the next-hop design (section 8) |
 
-`--routing flooding|aodv|dsr` chooses which control-packet split the pattern extension applies
+`--routing mintroute|aodv|dsr` chooses which control-packet split the pattern extension applies
 in structures 3 and 4; it is refused anywhere else, and `dsr` is structure 4 only. The web app
-takes no routing option and emits structure 3 from the project's own shape.
+takes no option: it emits structure 2 for a project that names no sink and structure 4
+otherwise, reading MintRoute, AODV or DSR from the project's contexts
+([Usage](usage.md#in-the-browser)).
 
 ### The application layer (structures 1 and 2)
 

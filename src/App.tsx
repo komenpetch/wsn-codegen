@@ -1,20 +1,13 @@
 import { useRef, useState, type DragEvent } from "react";
-import { generateMerged, machineNames, MODULE_NAME } from "./engine/pipeline";
+import { generateForInput, machineNames, MODULE_NAME } from "./engine/pipeline";
 import { readFolder, readZip, writeTree } from "./io/fileOutput";
 
 type EbFiles = { name: string; xml: string }[];
 
-// The page does one thing: one project in, one module out. It always emits
-// structure 4, the final version (structure 3's PPkt + PRouteTable module plus
-// the next-hop design), from the leaf machine, which the whole chain merges into.
-//
-// ⚠ The target-machine and structure selectors were removed on purpose
-// (2026-10-06). Structures 1 to 3 are earlier versions; 1 and 2 are paper2's compare-table artifacts
-// and a non-leaf target exists for MintRoute, whose leaf M5 does not compile;
-// all stay reachable from the command line (`--v1/--v2/--v3`, `--machine`). A
-// project the extension does not fit is REFUSED by the engine, with a message
-// pointing there, rather than silently given another structure.
-const STRUCTURE = 4;
+// The page does one thing: one project in, one module out, from the leaf
+// machine, which the whole chain merges into. Which module is read off the model
+// and never asked (generateForInput): an application module when no sink is
+// named, otherwise the network module for MintRoute, AODV or DSR.
 
 export default function App() {
   const [log, setLog] = useState<string[]>([]);
@@ -72,12 +65,10 @@ export default function App() {
     setBusy(true);
     try {
       append(`Merging ${machines.join(" → ")} → ${outputName.trim()}…`);
-      // v4: self-contained output. Earlier structures #include the eb_context.h
-      // / eb_helpers.h fixtures, which only the CLI staged — a download from
-      // here shipped neither and could not compile.
+      // Both outputs are self-contained: three files and nothing else.
       //
       // Timed here so the deployed tool can show what generation costs on the
-      // artefact people actually run. ONLY generateMerged is inside the timer:
+      // artefact people actually run. ONLY generateForInput is inside the timer:
       // writeTree awaits a folder picker, and user think-time is not generation
       // time.
       //
@@ -89,19 +80,22 @@ export default function App() {
       // and an exact post-GC heap baseline. The caveat travels with the number,
       // in the console object below, so it cannot be quoted out of context.
       const t0 = performance.now();
-      // The pattern extension ships inside the tool, so there is no second
-      // project to upload: the leaf, structure 4, nothing else to choose.
-      const tree = generateMerged(files, outputName.trim(), STRUCTURE);
+      // The patterns ship inside the tool, so there is no second project to
+      // upload and nothing to choose.
+      const { kind, tree } = generateForInput(files, outputName.trim());
       const genMs = performance.now() - t0;
 
       const outLines = tree.reduce(
         (n, x) => n + x.content.replace(/\n$/, "").split("\n").length, 0);
+      append(kind === "application"
+        ? "Detected: no sink named → application module."
+        : `Detected: ${kind} → network module for ${kind}.`);
       append(`Generated in ${genMs.toFixed(1)} ms (${outLines} lines). See the browser console for detail.`);
       console.info("WSN-CodeGen generation", {
         generationMs: Number(genMs.toFixed(3)),
         inputFiles: files.length,
         machines: machines.length,
-        structure: STRUCTURE,
+        detected: kind,
         mergedInto: outputName.trim(),
         emittedFiles: tree.map((f) => f.path),
         emittedLines: outLines,
@@ -232,8 +226,9 @@ export default function App() {
             module ({outputName || "…"}.h/.cc/.ned).
           </p>
           <p className="w-full text-sm text-gray-700">
-            The module carries the <em>PPkt</em> and <em>PRouteTable</em> patterns, which ship
-            inside the tool, so there is nothing more to upload.
+            The model decides the module: an application module when it names no sink, otherwise
+            a network module for MintRoute, AODV or DSR, carrying the <em>PPkt</em> and{" "}
+            <em>PRouteTable</em> patterns. The protocol&rsquo;s route decisions are not generated.
           </p>
           <label className="flex flex-col gap-1 text-sm text-gray-700">
             Output name

@@ -159,7 +159,7 @@ method counted each frame a second time.
 
 **The same shape of experiment.**
 
-1. Generate the module (`--v4 --routing flooding|aodv|dsr`).
+1. Generate the module (`--v4 --routing mintroute|aodv|dsr`).
 2. Paste the protocol's test code into it. Every pasted line is marked and switched by a NED
    parameter.
 3. Run it on a nine-node field with a fixed seed, and check the result against what the field
