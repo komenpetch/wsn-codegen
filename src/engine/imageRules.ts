@@ -1,6 +1,6 @@
 import type { RuleMatch } from "./rules";
 import type { GeneratedTree } from "./types";
-import type { NetRule } from "./packetRules";
+import type { NetRule } from "./compose";
 
 // Relational image, `R[{x}]` -- gap-baseline group G5.
 //

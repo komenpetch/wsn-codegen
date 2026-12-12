@@ -44,7 +44,7 @@ describe("the net rule order in netPipeline.ts", () => {
     // If one of these disappears the guard above could pass vacuously — a rule
     // set that is no longer composed cannot be out of order.
     const sets = [...composeCall().matchAll(/\.\.\.(\w+)\(/g)].map((m) => m[1]);
-    for (const required of ["pairKeyedRules", "packetRules", "nestedMapRules"])
+    for (const required of ["pairKeyedRules", "composedRules", "nestedMapRules"])
       expect(sets).toContain(required);
   });
 });

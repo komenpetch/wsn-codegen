@@ -2,7 +2,7 @@
 # Catalog rules and their implementation
 
 The catalog in [TRANSLATION_RULES.md](TRANSLATION_RULES.md) numbers **39 rules** in seven
-families. The engine implements them as **27 matcher entries** in
+families. The engine implements them as **31 matcher entries** in
 [`src/engine/rules.ts`](../src/engine/rules.ts). The two numberings differ on purpose:
 
 * **One matcher can realise several catalog rules.** `UNION-pair` matches
@@ -47,7 +47,11 @@ Catalog rules named by the matchers below: `CMP1`, `CMP2`, `CMP3`, `FN1`, `FN2`,
 | `FN1-cmp` | — | f(k) = v |
 | `SET4` | `SET4` | S = ∅ / ≠ ∅ (SET4) |
 | `SET1` | `SET1` | x ∈ S / ∉ (SET1) |
-| `CMP3` | `CMP3` | a scalar against a declared name (PActivate, 2026-11-17) `data ≥ safetyThreshold` (pM3 MPActivate_activate_g3; RTMCS M2 `actuating` g4, and `data < safetyThreshold` in `no_actuating` g4). Both sides are single names, so the comparison is the C++ one. The name must be declared for the output to compile; the pattern project uses `safetyThreshold` without declaring it, which is why the tool bundles its declaration (bundledConstants). |
+| `CMP3` | `CMP3` | a scalar against a declared name (PActivate, 2026-11-17) `data ≥ safetyThreshold` (pM3 MPActivate_activate_g3; RTMCS M2 `actuating` g4, and `data < safetyThreshold` in `no_actuating` g4). Both sides are single names, so the comparison is the C++ one. The name must be declared for the output to compile; the pattern project uses `safetyThreshold` without declaring it, which is why the tool bundles its declaration (bundledConstants). The right side may also be a number (`delta ≥ 0`, MintRoute `update_nbr`). |
+| `VAL-OFFSET` | — | y = f(k) ± n (a sequence number one past a counter) |
+| `VAL-BUMP` | — | f(k) ≔ f(k) ± n |
+| `NEQ` | — | a ≠ b, f(k) ≠ v, y ≠ f(k) |
+| `DOMSUB` | — | f ≔ {k} ⩤ f |
 | `EQ` | — | a = b (e.g. data = CTL_VAL) |
 
 Guards and actions are matched by the same array: `translateEvent` tries every rule

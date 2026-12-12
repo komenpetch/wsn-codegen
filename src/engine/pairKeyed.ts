@@ -1,6 +1,6 @@
 import { redeclareMembers } from "./emitted";
 import type { EncodedMachine, GeneratedTree } from "./types";
-import type { NetRule } from "./packetRules";
+import type { NetRule } from "./compose";
 import type { RuleMatch } from "./rules";
 import { esc, OVERRIDE_GLYPHS } from "./text";
 import { alias } from "./nestedMap";
@@ -97,8 +97,9 @@ export function fixPairKeyedDeclarations(tree: GeneratedTree, vars: PairKeyedVar
   })));
 }
 
-// The rule forms, one family per variable. Every shape here is taken from a
-// clause that exists in one of the two corpora -- see the evidence on each.
+// The shapes the catalogue has no rule for, which only the case studies' own
+// machines use. The rest -- read, test, write, increment -- are catalogue rules
+// writing this storage (storage.ts).
 export function pairKeyedRules(vars: PairKeyedVar[], model: EncodedMachine): NetRule[] {
   const out: NetRule[] = [];
   const NUM = "(?:−|-)?\\d+";
@@ -119,42 +120,6 @@ export function pairKeyedRules(vars: PairKeyedVar[], model: EncodedMachine): Net
     const has = (a: string, b: string) => `${v.name}.count(${key(a, b)}) > 0`;
     const at = (a: string, b: string) => `${v.name}.at(${key(a, b)})`;
 
-    // ── guards ────────────────────────────────────────────────────────────
-    // `y ↦ x ↦ v ∈/∉ f` -- membership of a maplet in the function's GRAPH.
-    // A function is its graph in Event-B, so this asks both that the key is
-    // present and that it maps to this value.
-    out.push({
-      id: `PK-MEM-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*↦\\s*(?<val>\\w+)\\s*(?<neg>∈|∉)\\s*${N}$`)),
-      emit: (m) => {
-        const { a, b, val, neg } = m.captures;
-        const t = `(${has(a, b)} && ${at(a, b)} == ${val})`;
-        return neg === "∈" ? t : `!${t}`;
-      },
-    });
-    // `y ↦ x ∈/∉ dom(f)`
-    out.push({
-      id: `PK-DOM-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*(?<neg>∈|∉)\\s*dom\\s*\\(\\s*${N}\\s*\\)$`)),
-      emit: (m) => {
-        const { a, b, neg } = m.captures;
-        return neg === "∈" ? has(a, b) : `${v.name}.count(${key(a, b)}) == 0`;
-      },
-    });
-    // `r = f(y ↦ x)` -- binding a parameter to the stored value. Domain-checked,
-    // because an Event-B guard is an unordered conjunction and the `∈ dom(f)`
-    // that licenses the read may be written after it.
-    out.push({
-      id: `PK-GET-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^(?<r>\\w+)\\s*=\\s*${N}\\s*\\(\\s*(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*\\)$`)),
-      emit: (m) => {
-        const { r, a, b } = m.captures;
-        return `(${has(a, b)} && ${r} == ${at(a, b)})`;
-      },
-    });
     // `f(y ↦ x) <cmp> n`
     out.push({
       id: `PK-CMP-${v.name}`, tier: 2, evidence,
@@ -165,38 +130,7 @@ export function pairKeyedRules(vars: PairKeyedVar[], model: EncodedMachine): Net
         return `(${has(a, b)} && ${at(a, b)} ${op(o)} ${num(n)})`;
       },
     });
-    // `d = q − f(y ↦ x) − n` -- MintRoute's freshness test, which is INET
-    // MintRoute's `sDelta = seqNo - nbr.lastSeqno - 1` exactly.
-    out.push({
-      id: `PK-GET-ARITH-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^(?<r>\\w+)\\s*=\\s*(?<q>\\w+)\\s*(?<o1>−|-|\\+)\\s*${N}\\s*\\(\\s*(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*\\)\\s*(?<o2>−|-|\\+)\\s*(?<n>\\d+)$`)),
-      emit: (m) => {
-        const { r, q, o1, a, b, o2, n } = m.captures;
-        return `(${has(a, b)} && ${r} == ${q} ${op(o1)} ${at(a, b)} ${op(o2)} ${n})`;
-      },
-    });
 
-    // ── actions ───────────────────────────────────────────────────────────
-    // `f ≔ f ∪ {y ↦ x ↦ v}` (graph union: the guard has already asserted the
-    // key is absent) and `f ≔ f ⊕ {y ↦ x ↦ v}` (override). Both are one
-    // assignment on a compound key.
-    out.push({
-      id: `PK-PUT-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^${N}\\s*≔\\s*${N}\\s*[∪${OVERRIDE_GLYPHS}]\\s*\\{\\s*(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*↦\\s*(?<val>\\w+|${NUM})\\s*\\}$`)),
-      emit: (m) => `${v.name}[${key(m.captures.a, m.captures.b)}] = ${num(m.captures.val)};`,
-    });
-    // `f ≔ f ⊕ {y ↦ x ↦ (f(y ↦ x) + n)}` -- increment in place.
-    out.push({
-      id: `PK-PUT-INC-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^${N}\\s*≔\\s*${N}\\s*[∪${OVERRIDE_GLYPHS}]\\s*\\{\\s*(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*↦\\s*\\(\\s*${N}\\s*\\(\\s*\\k<a>\\s*↦\\s*\\k<b>\\s*\\)\\s*(?<o>\\+|−|-)\\s*(?<n>\\d+)\\s*\\)\\s*\\}$`)),
-      emit: (m) => {
-        const { a, b, o, n } = m.captures;
-        return `${v.name}[${key(a, b)}] = ${at(a, b)} ${op(o)} ${n};`;
-      },
-    });
     // `f ≔ f ⊕ {y ↦ x ↦ (w − n)}` -- a value computed from a parameter.
     out.push({
       id: `PK-PUT-ARITH-${v.name}`, tier: 2, evidence,
@@ -206,13 +140,6 @@ export function pairKeyedRules(vars: PairKeyedVar[], model: EncodedMachine): Net
         const { a, b, w, o, n } = m.captures;
         return `${v.name}[${key(a, b)}] = ${w} ${op(o)} ${n};`;
       },
-    });
-    // `f(y ↦ x) ≔ v` -- per-key write.
-    out.push({
-      id: `PK-SET-${v.name}`, tier: 2, evidence,
-      match: re(new RegExp(
-        `^${N}\\s*\\(\\s*(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)\\s*\\)\\s*≔\\s*(?<val>\\w+|${NUM})$`)),
-      emit: (m) => `${v.name}[${key(m.captures.a, m.captures.b)}] = ${num(m.captures.val)};`,
     });
     // `f(y ↦ x) ≔ g(x ↦ y)` -- copy from another pair-keyed function, with the
     // key components in the OTHER order. `.at` is safe here: this is an action,

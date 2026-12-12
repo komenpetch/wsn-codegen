@@ -1,5 +1,5 @@
 import type { RuleMatch } from "./rules";
-import type { NetRule } from "./packetRules";
+import type { NetRule } from "./compose";
 import { parseSetExpr, memberTest } from "./setExpr";
 import type { SetExpr, Carriers } from "./setExpr";
 
@@ -29,7 +29,7 @@ const re = (p: RegExp) => (expr: string): RuleMatch | null => {
 const isCompound = (rhs: string) =>
   /[∪∩∖]/.test(rhs) || /\b(ran|dom)\s*\(/.test(rhs);
 
-export function composedRules(carriers: Carriers = new Set()): NetRule[] {
+export function composedRules(carriers: Carriers = new Set(), pairKeyed: ReadonlySet<string> = new Set()): NetRule[] {
   return [
     // `x ∈ <set expression>` / `x ∉ <set expression>`
     {
@@ -37,7 +37,11 @@ export function composedRules(carriers: Carriers = new Set()): NetRule[] {
       evidence: ["MintRoute.create_bconPkt", "MintRoute.create_routePkt", "RTMCS.create_dataPkt"],
       match: (expr: string) => {
         const m = /^(?<x>\w+)\s*(?<op>∈|∉)\s*(?<rhs>.+)$/.exec(expr.trim());
-        return m && isCompound(m.groups!.rhs) ? { captures: m.groups! } : null;
+        // ⚠ A bare `dom(R)`, `ran(R)` or `A ∖ B` is the catalogue's own shape (DOM,
+        // RAN, CMP1), which writes it for whatever R is stored as.
+        const bare = m && (/^(?:dom|ran)\(\s*\w+\s*\)$/.test(m.groups!.rhs)
+          || (m.groups!.op === "∈" && /^\w+\s*∖\s*\w+$/.test(m.groups!.rhs)));
+        return m && !bare && isCompound(m.groups!.rhs) ? { captures: m.groups! } : null;
       },
       emit: (m, enc) => {
         const { x, op, rhs } = m.captures;
@@ -55,7 +59,9 @@ export function composedRules(carriers: Carriers = new Set()): NetRule[] {
       evidence: ["MintRoute.find_neighbours"],
       match: (expr: string) => {
         const m = /^(?<a>\w+)\s*↦\s*(?<b>\w+)\s*(?<op>∈|∉)\s*(?<rhs>.+)$/.exec(expr.trim());
-        return m && isCompound(m.groups!.rhs) ? { captures: m.groups! } : null;
+        // `a ↦ b ∈ dom(f)` with `f` keyed by a maplet is the catalogue's DOM.
+        const keyed = m && /^dom\(\s*(\w+)\s*\)$/.exec(m.groups!.rhs);
+        return m && !(keyed && pairKeyed.has(keyed[1])) && isCompound(m.groups!.rhs) ? { captures: m.groups! } : null;
       },
       emit: (m, enc) => {
         const { a, b, op, rhs } = m.captures;

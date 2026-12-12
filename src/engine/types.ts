@@ -1,3 +1,4 @@
+import type { StoreInfo } from "./storage";
 // ── Stage 1: Parser output ──────────────────────────────────────────────
 export interface RawModel { machines: RawMachine[]; contexts: RawContext[]; }
 export interface RawMachine {
@@ -47,6 +48,7 @@ export type EncodingForm =
   | "int" | "set" | "function" | "pair-set" | "map-of-sets" | "bool";
 export interface EncodedMachine extends FlatMachine {
   encodings: Map<string, EncodingForm>;  // machine variables only
+  storage?: StoreInfo;                   // set by the network translation (storage.ts)
 }
 
 // ── Stage 5/6: RuleEngine + Emitter output ──────────────────────────────

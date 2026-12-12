@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { composeRules } from "../src/engine/compose";
 import { RULES } from "../src/engine/rules";
-import type { NetRule } from "../src/engine/packetRules";
+import type { NetRule } from "../src/engine/compose";
 
 const stub = (id: string, extra: Partial<NetRule> = {}): NetRule => ({
   id, tier: 1, evidence: ["MintRoute.create_bconPkt"],

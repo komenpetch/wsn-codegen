@@ -1,6 +1,6 @@
 import { redeclareMembers } from "./emitted";
 import type { EncodedMachine, GeneratedTree } from "./types";
-import type { NetRule } from "./packetRules";
+import type { NetRule } from "./compose";
 import type { RuleMatch } from "./rules";
 import { esc } from "./text";
 

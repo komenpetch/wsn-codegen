@@ -1,5 +1,6 @@
 import type { EncodedMachine, FlatEvent, EncodingForm } from "./types";
 import { RULES } from "./rules";
+import { storeFor, type Store } from "./storage";
 
 export function splitConjuncts(expr: string): string[] {
   const parts: string[] = []; let depth = 0, start = 0;
@@ -78,9 +79,14 @@ export function isTypingPredicate(
   return false;
 }
 
-function matchWhole(expr: string, enc: (id: string) => EncodingForm | undefined): string | null {
-  for (const rule of RULES) { const hit = rule.match(expr); if (hit) return rule.emit(hit, enc); }
+function matchWhole(expr: string, enc: (id: string) => EncodingForm | undefined, store: Store): string | null {
+  for (const rule of RULES) { const hit = rule.match(expr); if (hit) return rule.emit(hit, enc, store); }
   return null;
+}
+
+/** One clause through the current catalogue, as `translateEvent` does it. */
+export function translateClause(clause: string, model: EncodedMachine): string | null {
+  return matchWhole(clause.trim(), (id) => model.encodings.get(id), storeFor(model));
 }
 
 export interface TranslatedEvent {
@@ -125,6 +131,7 @@ export function translateEvent(
     finally { ruleClock.ms += performance.now() - t; ruleClock.on = true; }
   }
   const enc = (id: string) => model.encodings.get(id);
+  const store = storeFor(model);
   // Machine-only: any identifier that is neither a machine variable nor an
   // event parameter is a context name (ND, Dests, type, …) for typing-guard
   // detection. Parameters must NOT count as types: `x ∈ nbrs` with nbrs a
@@ -143,14 +150,14 @@ export function translateEvent(
   for (const g of ev.guards)
     for (const clause of splitConjuncts(g)) {
       if (isTypingPredicate(clause, nonVars, subsets)) continue;
-      const cpp = matchWhole(clause, enc);
+      const cpp = matchWhole(clause, enc, store);
       if (cpp) { guards.push(cpp); guardClauses.push(clause.trim()); }
       else untranslatedGuards.push(clause);
     }
   const actions: string[] = [];
   const untranslatedActions: string[] = [];
   for (const a of ev.actions) {
-    const cpp = matchWhole(a.trim(), enc);
+    const cpp = matchWhole(a.trim(), enc, store);
     if (cpp) actions.push(cpp);
     else untranslatedActions.push(a.trim());
   }

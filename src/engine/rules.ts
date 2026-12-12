@@ -1,10 +1,12 @@
 import type { EncodingForm } from "./types";
+import { plainStore, type Key, type Op, type Store } from "./storage";
+import { OVERRIDE_GLYPHS } from "./text";
 
 export interface RuleMatch { captures: Record<string, string> }
 export interface Rule {
   id: string;
   match: (expr: string) => RuleMatch | null;
-  emit: (m: RuleMatch, enc: (id: string) => EncodingForm | undefined) => string;
+  emit: (m: RuleMatch, enc: (id: string) => EncodingForm | undefined, store?: Store) => string;
 }
 
 const re = (p: RegExp) => (expr: string): RuleMatch | null => {
@@ -12,6 +14,21 @@ const re = (p: RegExp) => (expr: string): RuleMatch | null => {
   return g ? { captures: g.groups ?? {} } : null;
 };
 const c = (m: RuleMatch) => m.captures;
+
+// A function's argument is one name, or a maplet: a table with a two-part key.
+// The pieces below are spliced into the patterns; `key` reads what they caught.
+const KEY = "(?<k>\\w+)(?:\\s*↦\\s*(?<k2>\\w+))?";
+const NUM = "(?:−|-)?\\d+";
+const num = (s: string) => s.replace(/−/g, "-");
+const sign = (o: string) => (o === "+" ? "+" : "-");
+const key = (m: RuleMatch): Key => m.captures.k2 ? { a: m.captures.k, b: m.captures.k2 } : { a: m.captures.k };
+// `{k ↦ v}` with one name keeps a plain name for `v`; a number is a value only
+// under a two-part key, so single-key clauses match exactly what they did.
+const paired = (pattern: RegExp) => (expr: string): RuleMatch | null => {
+  const hit = re(pattern)(expr);
+  if (!hit || (hit.captures.k2 === undefined && hit.captures.v && !/^\w+$/.test(hit.captures.v))) return null;
+  return hit;
+};
 
 // Ordered MOST-SPECIFIC-FIRST. The rule engine takes the first match per clause.
 // Brace interiors allow optional whitespace (\s*) because the raw Event-B
@@ -32,10 +49,7 @@ export const RULES: Rule[] = [
   // the network modules) a network rule refuses this shape first, so node-keyed
   // products stay realised per node at INITSTAGE_LAST, as before; see miscRules.
   { id: "CMP2-D", match: re(/^(?<f>\w+)\s*≔\s*(?<D>\w+)\s*×\s*\{\s*(?<v>∅|\w+)\s*\}$/),
-    emit: (m) => {
-      const { f, D, v } = c(m);
-      return `for (int _n : ${D}) ${f}[_n] = ${v === "∅" ? "{}" : v};`;
-    } },
+    emit: (m, enc, store = plainStore(enc)) => { const { f, D, v } = c(m); return store(f).fill(D, v === "∅" ? "{}" : v) ?? ""; } },
 
   // ── reset to empty: X ≔ ∅  (FN5/SET5/PS7/MS8) ──
   { id: "CLEAR", match: re(/^(?<X>\w+)\s*≔\s*∅$/),
@@ -55,8 +69,8 @@ export const RULES: Rule[] = [
       return `${f}[${k}].erase(${x}); if (${f}[${k}].empty()) ${f}.erase(${k});`; } },
 
   // ── FN3 function set-update: f(k) ≔ v ──
-  { id: "FN3-app", match: re(/^(?<f>\w+)\(\s*(?<k>\w+)\s*\)\s*≔\s*(?<v>\w+)$/),
-    emit: (m) => { const { f, k, v } = c(m); return `${f}[${k}] = ${v};`; } },
+  { id: "FN3-app", match: paired(new RegExp(`^(?<f>\\w+)\\(\\s*${KEY}\\s*\\)\\s*≔\\s*(?<v>\\w+|${NUM})$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { f, v } = c(m); return store(f).put(key(m), num(v)) ?? ""; } },
 
   // ── FN3 relational override: f ≔ f  {k↦v}.
   // THREE SPELLINGS OCCUR IN REAL PROJECTS and all must be accepted:
@@ -68,16 +82,13 @@ export const RULES: Rule[] = [
   //   U+22B4 ⊴ a legacy spelling.
   // Missing a spelling does not fail loudly: the action goes untranslated and the
   // event refuses to fire, which reads as a gap in the MODEL, not in the parser. ──
-  { id: "FN3-override", match: re(/^(?<f>\w+)\s*≔\s*\k<f>\s*(?:[⊴⊕]\s*)?\{\s*(?<k>\w+)\s*↦\s*(?<v>\w+)\s*\}$/),
-    emit: (m) => { const { f, k, v } = c(m); return `${f}[${k}] = ${v};`; } },
+  { id: "FN3-override", match: paired(new RegExp(`^(?<f>\\w+)\\s*≔\\s*\\k<f>\\s*(?:[${OVERRIDE_GLYPHS}]\\s*)?\\{\\s*${KEY}\\s*↦\\s*(?<v>\\w+|${NUM})\\s*\\}$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { f, v } = c(m); return store(f).put(key(m), num(v)) ?? ""; } },
 
   // ── ∪ {a↦b}: pair-set insert (PS2), function-extend (FN3), or map-of-sets
   //    per-key insert (MS2's pair spelling) — dispatched by enc ──
-  { id: "UNION-pair", match: re(/^(?<R>\w+)\s*≔\s*\k<R>\s*∪\s*\{\s*(?<a>\w+)\s*↦\s*(?<b>\w+)\s*\}$/),
-    emit: (m, enc) => { const { R, a, b } = c(m);
-      if (enc(R) === "function") return `${R}[${a}] = ${b};`;
-      if (enc(R) === "map-of-sets") return `${R}[${a}].insert(${b});`;
-      return `${R}.insert({${a}, ${b}});`; } },
+  { id: "UNION-pair", match: paired(new RegExp(`^(?<R>\\w+)\\s*≔\\s*\\k<R>\\s*∪\\s*\\{\\s*${KEY}\\s*↦\\s*(?<v>\\w+|${NUM})\\s*\\}$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { R, v } = c(m); return store(R).add(key(m), num(v)) ?? ""; } },
 
   // ── ∖ {a↦b}: pair-set erase (PS3), map-of-sets per-key remove (MS3), or
   //    function-shrink (FN4, the mirror of the union case above) — dispatched by
@@ -87,12 +98,7 @@ export const RULES: Rule[] = [
   //    case a function fell through to `R.erase({a, b})`, which does not
   //    compile against std::map.
   { id: "DIFF-pair", match: re(/^(?<R>\w+)\s*≔\s*\k<R>\s*∖\s*\{\s*(?<a>\w+)\s*↦\s*(?<b>\w+)\s*\}$/),
-    emit: (m, enc) => { const { R, a, b } = c(m);
-      if (enc(R) === "map-of-sets")
-        return `${R}[${a}].erase(${b}); if (${R}[${a}].empty()) ${R}.erase(${a});`;
-      if (enc(R) === "function")
-        return `if (auto it = ${R}.find(${a}); it != ${R}.end() && it->second == ${b}) ${R}.erase(it);`;
-      return `${R}.erase({${a}, ${b}});`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { R, a, b } = c(m); return store(R).removePair({ a }, b) ?? ""; } },
 
   // ── PS6 range subtraction: R ≔ R ⩥ {y} ──
   { id: "PS6", match: re(/^(?<R>\w+)\s*≔\s*\k<R>\s*⩥\s*\{\s*(?<y>\w+)\s*\}$/),
@@ -124,8 +130,7 @@ export const RULES: Rule[] = [
   // A key outside the domain makes this guard FALSE, not an exception:
   // `ran({k} ◁ M)` is `∅` there, and no scalar equals the empty set.
   { id: "MS6", match: re(/^(?<d>\w+)\s*=\s*ran\(\s*\{\s*(?<k>\w+)\s*\}\s*◁\s*(?<M>\w+)\s*\)$/),
-    emit: (m) => { const { d, k, M } = c(m);
-      return `(${M}.count(${k}) > 0 && ${d} == ${M}.at(${k}))`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { d, k, M } = c(m); return store(M).image(d, { a: k }) ?? ""; } },
 
   // ── MS1 per-key membership: x ∈ M(k) / ∉  (map-of-sets; M is not dom/ran) ──
   { id: "MS1", match: re(/^(?<x>\w+)\s*(?<op>∈|∉)\s*(?!dom\(|ran\()(?<M>\w+)\(\s*(?<k>\w+)\s*\)$/),
@@ -136,37 +141,34 @@ export const RULES: Rule[] = [
   // ── membership of a function application: f(k) ∈ S / ∉  (FN1 ∘ SET1),
   //    e.g. type(pkt) ∈ CONTROL ──
   { id: "FN1-SET1", match: re(/^(?<f>\w+)\(\s*(?<k>\w+)\s*\)\s*(?<op>∈|∉)\s*(?<S>\w+)$/),
-    emit: (m) => { const { f, k, op, S } = c(m);
-      return `${S}.count(${f}.at(${k})) ${op === "∈" ? "> 0" : "== 0"}`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { f, k, op, S } = c(m); return store(f).valueIn({ a: k }, S, op as Op) ?? ""; } },
 
   // ── pair membership: a↦b ∈ R / ∉  (PS1) ──
-  { id: "PS1", match: re(/^(?<a>\w+)\s*↦\s*(?<b>\w+)\s*(?<op>∈|∉)\s*(?<R>\w+)$/),
-    emit: (m) => { const { a, b, op, R } = c(m);
-      return `${R}.count({${a}, ${b}}) ${op === "∈" ? "> 0" : "== 0"}`; } },
+  { id: "PS1", match: re(new RegExp("^(?<a>\\w+)\\s*↦\\s*(?<b>\\w+)(?:\\s*↦\\s*(?<v>\\w+))?\\s*(?<op>∈|∉)\\s*(?<R>\\w+)$")),
+    emit: (m, enc, store = plainStore(enc)) => { const { a, b, v, op, R } = c(m);
+      const [k, value] = v === undefined ? [{ a }, b] : [{ a, b }, v];
+      return store(R).maplet(k, value, op as Op) ?? ""; } },
 
   // ── domain membership: x ∈ dom(R) / ∉  (PS4 pair-set scan; FN2 function count;
   //    MS4 map-of-sets count — the last two share the emitted form) ──
-  { id: "DOM", match: re(/^(?<x>\w+)\s*(?<op>∈|∉)\s*dom\(\s*(?<R>\w+)\s*\)$/),
-    emit: (m, enc) => { const { x, op, R } = c(m);
-      if (enc(R) === "pair-set") return op === "∈" ? `inDom(${R}, ${x})` : `!inDom(${R}, ${x})`;
-      return `${R}.count(${x}) ${op === "∈" ? "> 0" : "== 0"}`; } },
+  { id: "DOM", match: re(new RegExp(`^${KEY}\\s*(?<op>∈|∉)\\s*dom\\(\\s*(?<R>\\w+)\\s*\\)$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { op, R } = c(m); return store(R).dom(key(m), op as Op) ?? ""; } },
 
   // ── range membership: x ∈ ran(R) / ∉  (PS5 scan) ──
   { id: "RAN", match: re(/^(?<x>\w+)\s*(?<op>∈|∉)\s*ran\(\s*(?<R>\w+)\s*\)$/),
-    emit: (m) => { const { x, op, R } = c(m);
-      return op === "∈" ? `inRan(${R}, ${x})` : `!inRan(${R}, ${x})`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { x, op, R } = c(m); return store(R).ran(x, op as Op) ?? ""; } },
 
   // ── CMP1 set-difference membership: x ∈ A ∖ B ──
   { id: "CMP1", match: re(/^(?<x>\w+)\s*∈\s*(?<A>\w+)\s*∖\s*(?<B>\w+)$/),
-    emit: (m) => { const { x, A, B } = c(m); return `(${A}.count(${x}) > 0 && ${B}.count(${x}) == 0)`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { x, A, B } = c(m); return store(A).minus(x, B) ?? ""; } },
 
   // ── FN1 application in an equality guard: y = f(x) ──
-  { id: "FN1", match: re(/^(?<y>\w+)\s*=\s*(?<f>\w+)\(\s*(?<x>\w+)\s*\)$/),
-    emit: (m) => { const { y, f, x } = c(m); return `${y} == ${f}.at(${x})`; } },
+  { id: "FN1", match: re(new RegExp(`^(?<y>\\w+)\\s*=\\s*(?<f>\\w+)\\(\\s*${KEY}\\s*\\)$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { y, f } = c(m); return store(f).eq(y, key(m), false) ?? ""; } },
 
   // ── function-value equality guard: f(k) = v ──
   { id: "FN1-cmp", match: re(/^(?<f>\w+)\(\s*(?<k>\w+)\s*\)\s*=\s*(?<v>\w+)$/),
-    emit: (m) => { const { f, k, v } = c(m); return `${f}.at(${k}) == ${v}`; } },
+    emit: (m, enc, store = plainStore(enc)) => { const { f, k, v } = c(m); return store(f).is({ a: k }, v, false) ?? ""; } },
 
   // ── emptiness: S = ∅ / ≠ ∅  (SET4) ──
   { id: "SET4", match: re(/^(?<S>\w+)\s*(?<op>=|≠)\s*∅$/),
@@ -182,11 +184,36 @@ export const RULES: Rule[] = [
   // names, so the comparison is the C++ one. The name must be declared for the
   // output to compile; the pattern project uses `safetyThreshold` without
   // declaring it, which is why the tool bundles its declaration (bundledConstants).
-  { id: "CMP3", match: re(/^(?<a>\w+)\s*(?<op>≥|≤|>|<)\s*(?<b>\w+)$/),
+  // The right side may also be a number (`delta ≥ 0`, MintRoute `update_nbr`).
+  { id: "CMP3", match: re(new RegExp(`^(?<a>\\w+)\\s*(?<op>≥|≤|>|<)\\s*(?<b>\\w+|${NUM})$`)),
     emit: (m) => {
       const { a, op, b } = c(m);
-      return `${a} ${op === "≥" ? ">=" : op === "≤" ? "<=" : op} ${b}`;
+      return `${a} ${op === "≥" ? ">=" : op === "≤" ? "<=" : op} ${num(b)}`;
     } },
+
+  // ── value with an offset: y = f(k) ± n  (a sequence number one past a counter) ──
+  { id: "VAL-OFFSET", match: re(new RegExp(`^(?<y>\\w+)\\s*=\\s*(?:(?<q>\\w+)\\s*(?<qop>\\+|−|-)\\s*)?(?<f>\\w+)\\(\\s*${KEY}\\s*\\)\\s*(?<op>\\+|−|-)\\s*(?<n>\\d+)$`)),
+    emit: (m, enc, store = plainStore(enc)) => { const { y, q, qop, f, op, n } = c(m);
+      return (q === undefined ? store(f).offset(y, key(m), sign(op), n)
+        : store(f).offsetFrom(y, q, sign(qop), key(m), sign(op), n)) ?? ""; } },
+
+  // ── increment in place: f(k) ≔ f(k) ± n ──
+  { id: "VAL-BUMP", match: (expr) => re(/^(?<f>\w+)\(\s*(?<k>\w+)\s*\)\s*≔\s*\k<f>\(\s*\k<k>\s*\)\s*(?<op>\+|−|-)\s*(?<n>\d+)$/)(expr)
+    // ...or written as an override of one maplet, which is how a two-part key is bumped.
+    ?? re(new RegExp(`^(?<f>\\w+)\\s*≔\\s*\\k<f>\\s*[∪${OVERRIDE_GLYPHS}]\\s*\\{\\s*(?<k>\\w+)\\s*↦\\s*(?<k2>\\w+)\\s*↦\\s*`
+      + `\\(\\s*\\k<f>\\s*\\(\\s*\\k<k>\\s*↦\\s*\\k<k2>\\s*\\)\\s*(?<op>\\+|−|-)\\s*(?<n>\\d+)\\s*\\)\\s*\\}$`))(expr),
+    emit: (m, enc, store = plainStore(enc)) => { const { f, op, n } = c(m); return store(f).bump(key(m), sign(op), n) ?? ""; } },
+
+  // ── not equal: a ≠ b, f(k) ≠ v, y ≠ f(k) ──
+  { id: "NEQ", match: re(/^(?:(?<a>\w+)\s*≠\s*(?<b>\w+)|(?<f>\w+)\(\s*(?<k>\w+)\s*\)\s*≠\s*(?<v>\w+)|(?<y>\w+)\s*≠\s*(?<g>\w+)\(\s*(?<j>\w+)\s*\))$/),
+    emit: (m, enc, store = plainStore(enc)) => { const { a, b, f, k, v, y, g, j } = c(m);
+      if (a !== undefined) return `${a} != ${b}`;
+      if (f !== undefined) return store(f).is({ a: k }, v, true) ?? "";
+      return store(g).eq(y, { a: j }, true) ?? ""; } },
+
+  // ── domain subtraction by one key: f ≔ {k} ⩤ f ──
+  { id: "DOMSUB", match: re(/^(?<f>\w+)\s*≔\s*\{\s*(?<k>\w+)\s*\}\s*⩤\s*\k<f>$/),
+    emit: (m, enc, store = plainStore(enc)) => { const { f, k } = c(m); return store(f).remove({ a: k }) ?? ""; } },
 
   // ── scalar equality guard: a = b  (e.g. data = CTL_VAL) ──
   { id: "EQ", match: re(/^(?<a>\w+)\s*=\s*(?<b>\w+)$/),

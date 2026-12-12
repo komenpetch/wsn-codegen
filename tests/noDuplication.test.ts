@@ -74,7 +74,7 @@ describe("shared helpers have exactly one home", () => {
   });
 
   it("only packetModel.ts builds a PPkt accessor name", () => {
-    // packetEmitter DECLARES these; packetRules, mediumBinding and scheduler
+    // packetEmitter DECLARES these; storage.ts, mediumBinding and scheduler
     // emit CALLS to them. Four derivations of one name agreed by coincidence.
     expect(strays(/`(get|set)\$\{cap\(/, "packetModel.ts")).toEqual([]);
   });
@@ -119,14 +119,8 @@ describe("shared helpers have exactly one home", () => {
     // than appended. The test above asserts the pattern still matches its own
     // owner precisely so an exception list that has swallowed the signal
     // cannot masquerade as a passing guard.
-    // ⚠ FOURTH EXCEPTION, ARGUED RATHER THAN APPENDED. packetRules.ts's
-    // PKT-DEL-MAPLET matches `F ≔ F ∖ {p ↦ v}` -- character for character the
-    // shape nestedMap's NEST-DEL already matches, one nesting level flatter,
-    // and nestedMap is on this list for exactly that reason. packetRules.ts
-    // contains nothing BUT Rule objects with `match`/`emit`; it never asks
-    // "which events add to v", which is the question actionShapes owns.
     const owners = ["actionShapes.ts", "aliasEncoding.ts", "encodingResolver.ts",
-                    "nestedMap.ts", "packetRules.ts"];
+                    "nestedMap.ts"];
     const offenders = sources
       .filter((s) => !owners.includes(s.file) && selfUpdate.test(stripComments(s.text)))
       .map((s) => s.file);

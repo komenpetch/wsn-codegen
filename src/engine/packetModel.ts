@@ -10,7 +10,7 @@ export interface PacketField { name: string; ebName: string; cppType: "int" | "N
 // The accessor names PPkt exposes for a field. ONE definition, beside the field
 // it describes.
 //
-// packetEmitter DECLARES these methods on the chunk; packetRules, mediumBinding
+// packetEmitter DECLARES these methods on the chunk; storage.ts, mediumBinding
 // and the scheduler all EMIT CALLS to them. Each of the four used to rebuild the
 // name itself, so the declaration and its three sets of callers agreed only by
 // coincidence: any change to how a name is formed -- a field already
@@ -84,7 +84,7 @@ export interface PacketModel { fields: PacketField[]; leaves: PacketLeaf[]; latt
 // Rodin's own spacing is inconsistent ("initialSrcAddr ∈PKT → ND",
 // "pktSrc ∈  PKT⇸ ND"), so whitespace around ∈ and the arrow is optional.
 // The arrow itself is now CAPTURED -- → (total) vs ⇸ (partial) is not
-// cosmetic: see PacketField.total and PKT-DOM in packetRules.ts. A total
+// cosmetic: see PacketField.total and the domain test in storage.ts. A total
 // function's domain is the whole carrier (`pkt ∈ dom(F)` is vacuously true
 // once the chunk exists); a partial one's is not (`∈ dom(F)` is a real
 // "has this attribute been set yet" precondition).

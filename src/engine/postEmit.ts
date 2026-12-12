@@ -92,8 +92,8 @@ export function spliceImpl(cc: string, block: string): string {
 // read, write and domain test on a packet field had to be refused, and every
 // creating event refused to fire with it. This map is that missing link, and it
 // is also literally the DOMAIN of those functions: a packet is in
-// dom(pktSeqNo) exactly when this node holds it. That is why PKT-DOM and
-// PKT-DOM-NOT translate to a lookup here rather than to `true`.
+// dom(pktSeqNo) exactly when this node holds it. That is why a domain test
+// on a field translates to a lookup here rather than to `true`.
 //
 // Emitted as a MEMBER, not file scope: the packet-keyed functions are machine
 // variables, so each node owns its own: a shared store would let one node see
@@ -101,7 +101,7 @@ export function spliceImpl(cc: string, block: string): string {
 export function insertPacketRegistry(tree: GeneratedTree, fields: readonly PacketField[]): GeneratedTree {
   const ANCHOR = "    // ── Event-B machine state ──";
   // ONE SET PER PARTIAL FIELD -- see liveSetOf. A total function's domain is the
-  // whole carrier, so PKT-DOM answers `true` for it and it needs no set.
+  // whole carrier, so its domain test is `true` and it needs no set.
   const partial = fields.filter((f) => !f.total);
   return tree.map((f) => {
     if (!f.path.endsWith(".h") || !f.content.includes(ANCHOR)) return f;
@@ -346,14 +346,12 @@ export function renameReservedIdentifiers(tree: GeneratedTree): GeneratedTree {
   });
 }
 
-// ENC7 moves a packet attribute's storage onto the PPkt chunk; packetRules.ts
-// intercepts every clause that used to read/write the field's machine-level
-// map and refuses to translate it (no PktId -> PPkt* registry exists to make
-// `p->getX()`/`setX()` valid from a bare id -- see packetRules.ts). Once that
-// happens, wsn-codegen's codeEmitter (off-limits) still declares the old
+// ENC7 moves a packet attribute's storage onto the PPkt chunk, and storage.ts
+// writes every clause on the field there instead of into the machine-level map.
+// wsn-codegen's codeEmitter (off-limits) still declares the old
 // `std::map<PktId, T>` member and clears it in `initialize()` regardless --
 // it emits from the machine's full variable list, with no knowledge that
-// packetRules "hollowed out" some of those variables. That is dead state
+// the field storage "hollowed out" some of those variables. That is dead state
 // contradicting the encoding (task-7 finding, matching the brief's own
 // "known cause #1"). Fix it here by removing exactly the members that are
 // PROVABLY unreferenced: verified textually against the actual generated

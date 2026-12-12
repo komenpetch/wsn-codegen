@@ -23,7 +23,6 @@ import type { GuardClause } from "./sharedGuards";
 import { packetModelFor } from "./packetModel";
 import type { PacketModel } from "./packetModel";
 import { emitPacketClasses, chunkRealisedInits } from "./packetEmitter";
-import { packetRules } from "./packetRules";
 import { miscRules } from "./miscRules";
 import { scalarRules } from "./scalarRules";
 import { composedRules } from "./composedRules";
@@ -159,9 +158,14 @@ export function networkRules(model: EncodedMachine, pm: PacketModel, carriers: S
   // `◁` and it emits "". With imageRules last, IMAGE-MEM never got a turn and
   // all four of RTMCS's `dest_recv_*` events stayed refusing. Nothing is taken
   // the other way: SETEXPR could only ever refuse these.
-  return composeRules([...pairKeyedRules(pairKeyedVars(model), model),
-    ...packetRules(pm.fields), ...mediumRules(pm.lattice), ...miscRules(),
-    ...scalarRules(), ...imageRules(), ...composedRules(carriers),
+  // ⚠ Choosing these rules also chooses how the catalogue writes this model's
+  // variables (storage.ts). Here, because every network translation -- generation
+  // of structures 2, 3 and 4, and the recounts -- asks for its rules here.
+  const pairKeyed = pairKeyedVars(model);
+  model.storage = { checked: true, carriers, fields: pm.fields, tags: [...pm.lattice.tagOf.keys()], pairKeyed };
+  return composeRules([...pairKeyedRules(pairKeyed, model),
+    ...mediumRules(), ...miscRules(),
+    ...scalarRules(), ...imageRules(), ...composedRules(carriers, new Set(pairKeyed.map((v) => v.name))),
     ...nestedMapRules(nestedMapVars(model))]);
 }
 

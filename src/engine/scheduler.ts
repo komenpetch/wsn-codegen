@@ -659,8 +659,8 @@ export function planFor(label: string, params: Param[], guards: string[], ctx: P
         // The chunk, and only the chunk. The context map `type` is the other
         // storage ENC7 replaced; writing it too kept the creating node working
         // and left every RECEIVING node's `type(pkt)` guard unsatisfiable,
-        // since a packet off the wire has a chunk and no map entry. TYPE-CMP /
-        // TYPE-MEM (mediumRules.ts) now read the chunk everywhere, so there is
+        // since a packet off the wire has a chunk and no map entry. the packet-type
+        // storage (storage.ts) now reads the chunk everywhere, so there is
         // one storage again and nothing to keep in step.
         if (tag) {
           lines.push(`    ensurePkt(${p})->setType(PktType::${tag});`); stamps = tag;

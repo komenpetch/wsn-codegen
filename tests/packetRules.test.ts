@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { packetRules } from "../src/engine/packetRules";
+import { translateClause } from "../src/engine/ruleEngine";
+import type { EncodedMachine } from "../src/engine/types";
 import type { PacketField } from "../src/engine/packetModel";
 
 // Both real fields here are PARTIAL (`PKT ⇸ ...`) -- pktSeqNo/pktNbHops's
@@ -14,20 +15,13 @@ const fields: PacketField[] = [
 const totalFields: PacketField[] = [
   { name: "initialSrcAddr", ebName: "initialSrcAddr", cppType: "Node", source: "context", total: true },
 ];
-const apply = (expr: string) => {
-  for (const r of packetRules(fields)) {
-    const hit = r.match(expr);
-    if (hit) return r.emit(hit, () => undefined);
-  }
-  return null;
-};
-const applyTotal = (expr: string) => {
-  for (const r of packetRules(totalFields)) {
-    const hit = r.match(expr);
-    if (hit) return r.emit(hit, () => undefined);
-  }
-  return null;
-};
+// A network model whose packet carries these fields and nothing else is declared.
+const network = (carried: PacketField[]) => ({
+  encodings: new Map(), variables: [], variableTypes: new Map(),
+  storage: { checked: true, carriers: new Set<string>(), fields: carried, tags: [], pairKeyed: [] },
+}) as unknown as EncodedMachine;
+const apply = (expr: string) => translateClause(expr, network(fields));
+const applyTotal = (expr: string) => translateClause(expr, network(totalFields));
 
 // task-7 finding (task-7-report.md): every guarded-bool-method event mirror
 // declares its Event-B PKT-domain parameters as scalar `PktId`/int
@@ -133,13 +127,43 @@ describe("packet-access rules", () => {
       .not.toContain("live_");
   });
   it("leaves non-packet variables alone", () => {
-    expect(apply("s ∈ dom(floodTbl)")).toBeNull();
+    const m = network(fields);
+    m.encodings.set("floodTbl", "map-of-sets");
+    expect(translateClause("s ∈ dom(floodTbl)", m)).toBe("floodTbl.count(s) > 0");
   });
 
-  it("every rule carries a tier and evidence", () => {
-    for (const r of packetRules(fields)) {
-      expect([1, 2, 3]).toContain(r.tier);
-      expect(r.evidence.length).toBeGreaterThan(0);
-    }
+  // vPktData is a wire copy kept in a map, beside the packet field pktData: the
+  // storage follows what the model declares, never the look of the name.
+  it("keeps a wire copy on its map beside the packet field", () => {
+    const m = network([{ name: "data", ebName: "pktData", cppType: "int", source: "variable", total: false }]);
+    m.encodings.set("vPktData", "function");
+    expect(translateClause("vPktData ≔ {pkt} ⩤ vPktData", m)).toBe("vPktData.erase(pkt);");
+    expect(translateClause("pktData ≔ {pkt} ⩤ pktData", m)).toBe("live_pktData.erase(pkt);");
+  });
+});
+
+// The rules are about the SHAPE of a clause, not about what a model calls its
+// field. A field no case study has (`pktTag`) must translate every shape.
+describe("packet-access rules on a field name they have never seen", () => {
+  const unseen: PacketField[] = [
+    { name: "pktTag", ebName: "pktTag", cppType: "int", source: "variable", total: false },
+  ];
+  const on = (expr: string) => translateClause(expr, network(unseen));
+  it.each([
+    ["v = pktTag(p)", "v == pktOf(p)->getPktTag()"],
+    ["v ≠ pktTag(p)", "v != pktOf(p)->getPktTag()"],
+    ["v = ran({p} ◁ pktTag)", "(pktOf(p) != nullptr && v == pktOf(p)->getPktTag())"],
+    ["v = pktTag(p) + 1", "(pktOf(p) != nullptr && v == pktOf(p)->getPktTag() + 1)"],
+    ["pktTag ≔ pktTag ∪ {p ↦ v}", "ensurePkt(p)->setPktTag(v); live_pktTag.insert(p);"],
+    ["pktTag(p) ≔ v", "ensurePkt(p)->setPktTag(v); live_pktTag.insert(p);"],
+    ["p ∈ dom(pktTag)", "live_pktTag.count(p) > 0"],
+    ["p ∉ dom(pktTag)", "live_pktTag.count(p) == 0"],
+    ["pktTag ≔ {p} ⩤ pktTag", "live_pktTag.erase(p);"],
+    ["pktTag ≔ pktTag ∖ {p ↦ v}",
+      "if (live_pktTag.count(p) > 0 && pktOf(p) != nullptr && pktOf(p)->getPktTag() == v) live_pktTag.erase(p);"],
+    ["p ↦ v ∈ pktTag", "(live_pktTag.count(p) > 0 && pktOf(p) != nullptr && pktOf(p)->getPktTag() == v)"],
+    ["p ↦ v ∉ pktTag", "!(live_pktTag.count(p) > 0 && pktOf(p) != nullptr && pktOf(p)->getPktTag() == v)"],
+  ])("translates %s", (clause, cpp) => {
+    expect(on(clause)).toBe(cpp);
   });
 });
