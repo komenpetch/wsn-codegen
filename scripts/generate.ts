@@ -17,6 +17,11 @@
 //   npm run generate -- AppLayer out-dsr --v4 --routing dsr   # DSR's split and names (structure 4)
 //   npm run generate -- <dir|project> <outDir> --v1     # emitted-structure version
 //
+// Structure 4 adds the routing decisions stored for the routing the model names
+// (a sink: MintRoute; a destination set: AODV) or the one --routing asks for (the
+// only way to DSR). A model naming no destination gets none, and --no-logic leaves
+// only what is translated in every case.
+//
 // <dir|project> is a path, or one of the labels in scripts/projects.ts
 // (MintRoute, RTMCS, AppLayer). Machine names are not fixed — any chain
 // (pM1/uM2/pM3/uM4/M0…M6/…) works.
@@ -47,6 +52,7 @@ const version = (flag ? Number(flag.slice(3)) : 2) as EmitVersion;
 // turns it off, to reproduce the per-pass backlog it fixes; `--drain` is
 // accepted and changes nothing.
 const noDrain = argv.includes("--no-drain");
+const noLogic = argv.includes("--no-logic");
 const drain = !noDrain;
 const mIdx = argv.indexOf("--machine");
 const machine = mIdx >= 0 ? argv[mIdx + 1] : undefined;
@@ -92,11 +98,17 @@ if (drainFlag && !carriesPattern(version)) {
     + `into the other structures. Re-run with --v3 or --v4, or drop ${drainFlag}.\n`);
   process.exit(2);
 }
+// The stored protocol logic is written for structure 4's module only.
+const logic = version === 4 && !noLogic;
+if (noLogic && version !== 4) {
+  console.error("\n--no-logic applies to structure 4 (--v4); the other structures carry no protocol logic.\n");
+  process.exit(2);
+}
 // ⚠ Both drain flags have to be excluded here too, or one is taken as the
 // INPUT directory: the filter drops only the version flags and the named pairs,
 // so an unlisted flag silently becomes positional[0].
 const positional = argv.filter((a, i) =>
-  !/^--v[12345]$/.test(a) && a !== "--drain" && a !== "--no-drain"
+  !/^--v[12345]$/.test(a) && a !== "--drain" && a !== "--no-drain" && a !== "--no-logic"
   && !named.has(a) && !valueAt.has(i));
 
 const input = positional[0] ?? "tests/fixtures/shdecom";
@@ -127,8 +139,8 @@ try {
   // to supply: two projects in, and a generator that knew nothing about the
   // pattern it is meant to embody.
   tree = machine
-    ? generate(files, machine, MODULE_NAME, version, undefined, drain, routing)
-    : generateMerged(files, undefined, version, undefined, drain, routing);
+    ? generate(files, machine, MODULE_NAME, version, undefined, drain, routing, logic)
+    : generateMerged(files, undefined, version, undefined, drain, routing, logic);
 } catch (e) { refuse(e); }
 for (const f of tree) writeFileSync(resolve(outDir, f.path), f.content, "utf8");
 

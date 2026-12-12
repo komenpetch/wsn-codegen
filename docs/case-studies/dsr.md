@@ -53,8 +53,9 @@ Differences from DSR-UU, all recorded:
 - **Frames** are 10 B plus 4 B per address they carry; DSR-UU sends IP and DSR option headers.
 - **No TTL and no send jitter.** DSR-UU's first request has TTL 10 and its broadcasts wait 0 to
   5 ms; neither is applied.
-- **The model's flood creates each request**, and the sink is not a destination in the model, so
-  it rebroadcasts each request once; a copy sent by the sink is ignored.
+- **The model's flood creates each request.** The sink is a destination of the model, so like
+  DSR-UU's target it does not rebroadcast one. A reply is handled outside the model, and the node
+  that receives it records its sender as a neighbour.
 - **Left out:** everything that needs data (the send buffer, acknowledgements, maintenance,
   route errors), and branches that never run with these settings (cached replies, promiscuous
   learning, ETX).
@@ -76,18 +77,18 @@ Harness field, 250 kbps. An event number is the index of the run's last event.
 | Config | Run | What was measured |
 |---|---|---|
 | `Control` | 60 s, #26590 | the generated module alone |
-| `Route360` | 360 s, five seed sets: #34037 #32505 #36169 #36350 #33574 | every sensor caches a path to the sink; all 40 are shortest, the first between 5.1 and 15.0 s; 30, 16, 24, 36 and 23 requests |
-| `FailSensor5` | #34564 | the seven living sensors all have a shortest path without sensor5 by 19.1 s; 29 requests |
+| `Route360` | 360 s, five seed sets: #36021 #31561 #38233 #38211 #37775 | every sensor caches a path to the sink; all 40 are shortest, cached between 5.2 and 17.0 s; 26, 15, 26, 30 and 29 requests |
+| `FailSensor5` | #33315 | the seven living sensors all have a shortest path without sensor5 by 17.1 s; 15 requests |
 | `FailSensor6` | #87240 | sensor6 is the sink's only neighbour: no sensor gets a path; each of the seven sends 45 requests (two searches given up, a third under way); no replies |
 
 ![The routes to the sink at 360 s in Route360 run 0: each sensor's arrow points to the first hop of its path, and the whole paths are listed below the field](../assets/dsr-tree.svg)
 
 **Some sensors never search.** A node that forwards or receives a reply learns paths from it, so a
-sensor may already have a path when its tick comes; requests per run therefore vary from 16 to 36.
+sensor may already have a path when its tick comes; requests per run therefore vary from 15 to 30.
 
-**The sink's queue drops frames.** The sink queues its rebroadcast of a request together with its
-reply, and unicast over this MAC is slow, so its interface queue drops 4 to 42 frames a run (24
-with sensor5 failed). The retries recover: every sensor that can reach the sink gets a path.
+**The sink's queue can drop frames.** Sensors retry before a reply can arrive over this MAC, so
+replies can pile up at the sink: its interface queue drops at most 5 frames a run (none with
+sensor5 failed). The retries recover: every sensor that can reach the sink gets a path.
 
 ## Checks
 
@@ -110,9 +111,9 @@ destination and no acknowledgements or promiscuous mode. DSR-UU only searches wh
 SensorApp sends to the sink from every sensor every 10 s. Its sources are GPL and are not
 republished here.
 
-Sensor by sensor against `Route360`, five seed sets: the same path in 30 of 40, the same first hop
+Sensor by sensor against `Route360`, five seed sets: the same path in 29 of 40, the same first hop
 in 31, the same hop count in 39. Paths longer than the shortest: 0 of 40 in the module, 1 in
-DSR-UU. Requests sent: 129 against 210. Time from a sensor's first request to its first path:
+DSR-UU. Requests sent: 126 against 210. Time from a sensor's first request to its first path:
 median 4.7 s against 11.5 s. DSR-UU also sends data and learns from it, so the request counts and
 times are not like for like.
 
@@ -145,7 +146,7 @@ six keys for a reliable program (the method is on the [case studies](index.md) p
 | Key | Indicator | Module (generated and pasted) | DSR-UU |
 |---|---|---|---|
 | | functions | 167 | 318 |
-| control structure | CCN total / average | 592 / 3.54 | 1,397 / 4.39 |
+| control structure | CCN total / average | 595 / 3.56 | 1,397 / 4.39 |
 | | functions above CCN 10 / above 20 | 10 / 0 | 33 / 14 |
 | | highest CCN | `dsr_srt_split_both` 16, `initialize` 14, `handleLowerPacket` 13 | `dsr_srt_split_both` 43, `ph_srt_add_map` 43, `packetFailed` 39 |
 | | deepest brace nesting; `goto` | 5; 0 | 6; 31 |
@@ -153,12 +154,12 @@ six keys for a reliable program (the method is on the [case studies](index.md) p
 | exception handling | divisions with an unchecked divisor | 6 flagged, by the fixed address size | 23 flagged: 20 by fixed sizes (`sizeof`, address-size constants), 3 by link-quality settings |
 | | `map::at` calls / with no lookup before them | 33 / 2 | 0 / 0 |
 | | `throw`; `try`/`catch` | 9; 0 | 38; 0 |
-| meaningful variable | names of one or two characters | 28 of 140 (20.0 %) | 25 of 285 (8.8 %) |
-| program structure | lines of code in functions, average per function | 1,732, 10.4 | 5,907, 18.6 |
+| meaningful variable | names of one or two characters | 28 of 142 (19.7 %) | 25 of 285 (8.8 %) |
+| program structure | lines of code in functions, average per function | 1,739, 10.4 | 5,907, 18.6 |
 | | functions above 50 lines | 2 | 30 |
-| program description | comment lines; functions with a header comment | 25.5 %; 40.7 % | 12.0 %; 7.2 % |
+| program description | comment lines; functions with a header comment | 25.7 %; 40.7 % | 12.0 %; 7.2 % |
 
-By origin: the 116 generated functions average CCN 3.31, the 43 hand-written ones 3.60, and the 8
+By origin: the 116 generated functions average CCN 3.31, the 43 hand-written ones 3.67, and the 8
 generated functions the test code edits 6.63.
 
 The three versions of DSR-UU, measured the same way:

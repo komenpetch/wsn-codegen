@@ -313,3 +313,13 @@ Predictions were written before the run and held exactly:
 
 Not re-measured here: `similarity_dsr.mjs` and `scratch/prf_dsr.mjs`. Evidence:
 `scratch/v4_network_pair_2026-11-19/task4/`.
+
+## The sink no longer rebroadcasts (2026-12-12)
+
+The DSR code now makes the sink a destination of the model (it does not forward a request, like
+DSR-UU's target), and a node that receives a reply records its sender as a neighbour. The events
+and counts in the section of 2026-11-28 above are the earlier module's. With this one:
+Control #26590; Route360 #36021 #31561 #38233 #38211 #37775; FailSensor5 #33315; FailSensor6
+#87240. Requests per Route360 run 26, 15, 26, 30, 29; sink queue drops 3, 0, 0, 5, 3. `route.mjs`,
+`tree_svg.mjs`, `invariants.sh` (two rules updated: a destination is also the DSR sink, and it
+sends no model frame), `type_check_b3.sh` and `leak_check.sh` pass.

@@ -7,7 +7,7 @@ compilable OMNeT++/INET module. It runs entirely in the browser: the model is pa
 code generated on your own machine, and nothing is uploaded to a server.
 
 - **Tool:** <https://komenpetch.github.io/wsn-codegen/>
-- **Source:** <https://github.com/komenpetch/wsn-codegen> (MIT licence)
+- **Source:** <https://github.com/komenpetch/wsn-codegen> (MIT licence; the stored protocol logic keeps its sources' LGPL or GPL)
 - **Version:** the tool and these pages are built from the `main` branch of the repository.
   The footer of every page names the commit it was built from.
 

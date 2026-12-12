@@ -52,7 +52,7 @@ describe.skipIf(!hasProject("AppLayer"))("the module follows the input's shape",
   });
 
   const network = (extra: { name: string; xml: string }, routing: "flooding" | "aodv" | "dsr") =>
-    generateMerged([...files, extra], "EbWsn", 4, undefined, true, routing);
+    generateMerged([...files, extra], "EbWsn", 4, undefined, true, routing, true);
 
   it("gives MintRoute's network module for a named sink", () => {
     const sink = context("C2_in", SINK);

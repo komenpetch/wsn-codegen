@@ -15,7 +15,7 @@
 #     the test code a node sends an RREQ only while it has no cached path.
 #     I9b's cap is the timer's own, floor(T / interval): DSR sends at most one
 #     RREQ a tick and has no retry timer (plan Q9).
-# Dests is empty here (A1: the sink is outside), so I10 checks no node.
+# With dsr on, the sink is the one destination; in Control, Dests is empty.
 #
 # ⚠ EVERY CHECK HERE IS A TRUE INVARIANT, NOT A REMEMBERED NUMBER.
 #
@@ -118,7 +118,10 @@ T=$(grep -m1 '^config sim-time-limit' "$SCA" | awk '{print $3}')
 isSecs "$T" || { echo "BROKEN: cannot read sim-time-limit '$T' as seconds"; exit 3; }
 DESTS=""; ORIGS=""
 for n in $NODES; do
-  case "$(p "$n" inDests)" in
+  d=$(p "$n" inDests)
+  # the DSR code makes its sink a destination itself (it does not forward a request)
+  [ "$(p "$n" dsr)" = true ] && [ "$(v "$n" dsr:isSink)" = 1 ] && d=true
+  case "$d" in
     true)  DESTS="$DESTS $n" ;;
     false) ORIGS="$ORIGS $n" ;;
     *) echo "BROKEN: no inDests parameter recorded for $n"; exit 3 ;;
@@ -159,7 +162,7 @@ done
 for n in $DESTS; do
   chk "I10 dest originates 0" "$n" "$(created "$n")" "==" "0" "-"
   chk "I10 dest forwards 0"   "$n" "$(v "$n" fired:fwdr_receive_pkt)" "==" "0" "-"
-  chk "I10 dest macTx 0"      "$n" "$(m "$n" nbTxDataPackets)" "==" "0" "-"
+  chk "I10 dest send_down 0"  "$n" "$(v "$n" fired:send_down)" "==" "0" "-"   # replies are not the model's
 done
 
 [ "$FAILED" -eq 0 ] && { echo "GREEN: all invariants hold"; exit 0; }

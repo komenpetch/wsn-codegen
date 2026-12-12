@@ -30,8 +30,11 @@ The page reads which module to generate from the project and asks nothing:
 | a sink, and a route of nodes for each packet (`X ∈ PKT → (ℕ ⇸ ND)` or `PKT ↔ (ℕ × ND)`) | the network-layer module for DSR |
 
 The route declaration is this tool's own convention for marking DSR; it only selects the
-module and adds nothing to it. The network-layer modules hold what the bundled patterns
-translate to. A protocol's route decisions are not generated.
+module and adds nothing to it. A network-layer module holds what the bundled patterns
+translate to, plus the protocol's route decisions. Those decisions are not translated from the
+model: the tool stores them, ported from existing implementations, and they keep
+[their source's licence](documentation.md#7-translated-and-stored) (LGPL for MintRoute and
+AODV, GPL for DSR).
 
 Everything comes from the project's most-refined machine. A project that names a sink but that
 the network-layer extension does not fit is refused with a message that names the missing state
@@ -78,6 +81,9 @@ applies in structures 3 and 4. Without it the tool reads the project's shape: a 
 declares a sink inside `ND` floods, a project that declares one among several destinations
 reads as AODV, and a project that names no sink floods. The input is never edited to choose.
 `dsr` is structure 4 only.
+
+`--v4` adds the stored route decisions of the routing in use; `--no-logic` leaves them out,
+which gives only what is translated from the model and the patterns.
 
 Two more options: `--machine <name>` generates from a named machine instead of the
 most-refined one, and `--no-drain` turns off the bounded repeat of the non-creating events

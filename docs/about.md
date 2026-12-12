@@ -31,7 +31,8 @@ University, Phuket Campus. To reach the project, open an issue in the
 **Published**
 
 - **Tool:** <https://komenpetch.github.io/wsn-codegen/>
-- **Source:** <https://github.com/komenpetch/wsn-codegen>, MIT licence: the engine, the bundled
+- **Source:** <https://github.com/komenpetch/wsn-codegen>, MIT licence, except the stored protocol logic (LGPL and GPL, see
+  [Documentation](documentation.md#7-translated-and-stored)): the engine, the bundled
   pattern extension, the tests, one application-layer example project and the harness sources
 - **Example project and its generated files:** on the [home page](index.md#try-it), built from
   the repository's own fixture each time the site is built

@@ -29,6 +29,7 @@ import { splitArrival } from "./arrivalSplit";
 import { simplifyGuardChains } from "./guardChains";
 import { accumulateAny } from "./anyAccumulate";
 import { dischargeBinderGuards } from "./binderDischarge";
+import { installProtocolLogic } from "./protocolLogic";
 import { mapOfSetsHelpers } from "./mapOfSets";
 import { dropUnusedImageHelper } from "./unusedHelpers";
 import { withBundledConstants, installBundledParameters } from "./bundledConstants";
@@ -104,11 +105,24 @@ export function leafMachine(files: EbFiles): string {
 // chain (base first). `outputName` is the emitted class/file name.
 // `routing` (structures 3 and 4; see routing.ts) picks which of the tool's bundled control splits
 // to apply instead of reading it off the project's shape — see patternExtensionFor.
+// `logic` (structure 4) adds the routing decisions stored for the routing the model
+// names, or the one asked for; a model naming no destination gets none — see
+// protocolLogic.ts. The CLI and the web app ask for it; nothing asks the user which.
 export function generate(files: EbFiles, target: string, outputName: string,
   version: EmitVersion = 2, packetSource?: PacketSource, drain = true,
-  routing?: RoutingStyle): GeneratedTree {
-  return emitOne(parsedMachines(files), target, outputName, version,
+  routing?: RoutingStyle, logic = false): GeneratedTree {
+  const raw = parsedMachines(files);
+  const tree = emitOne(raw, target, outputName, version,
     packetSourceFor(files, target, version, packetSource, routing), drain, routing);
+  return logic ? withProtocolLogic(tree, raw, outputName, version, routing) : tree;
+}
+
+function withProtocolLogic(tree: GeneratedTree, raw: RawModel, outputName: string,
+  version: EmitVersion, routing?: RoutingStyle): GeneratedTree {
+  if (version !== 4)
+    throw new Error("The stored protocol logic is written for structure 4's module only.");
+  const detected = routing ?? namedRoutingOf(raw.contexts);
+  return detected ? installProtocolLogic(tree, outputName, detected) : tree;
 }
 
 // The one place the two halves of the generator meet.
@@ -758,11 +772,13 @@ function emitBody(raw: RawModel, target: string, outputName: string, version: Em
 // MODULE_NAME. `version` selects the emitted structure (see EmitVersion).
 export function generateMerged(files: EbFiles, outputName?: string,
   version: EmitVersion = 2, packetSource?: PacketSource, drain = true,
-  routing?: RoutingStyle): GeneratedTree {
+  routing?: RoutingStyle, logic = false): GeneratedTree {
   const raw = parsedMachines(files);
   const leaf = leafOf(raw);
-  return emitOne(raw, leaf, outputName ?? MODULE_NAME, version,
+  const name = outputName ?? MODULE_NAME;
+  const tree = emitOne(raw, leaf, name, version,
     packetSourceFor(files, leaf, version, packetSource, routing), drain, routing);
+  return logic ? withProtocolLogic(tree, raw, name, version, routing) : tree;
 }
 
 /** What the web page made of an input. */
@@ -772,19 +788,19 @@ const KIND: Record<RoutingStyle, InputKind> = { flooding: "MintRoute", aodv: "AO
 
 // What the web page generates. The model's shape decides and nothing is asked:
 //   no sink named                       the application module (structure 2)
-//   a sink                              the network module for MintRoute
-//   a sink inside a destination set     the network module for AODV
-//   a sink and a per-packet route       the network module for DSR
+//   a sink                              the network module, with MintRoute's logic
+//   a sink inside a destination set     the network module, with AODV's logic
+//   a sink and a per-packet route       the network module, with DSR's logic
 export function generateForInput(files: EbFiles, outputName?: string):
   { kind: InputKind; tree: GeneratedTree } {
   const raw = parsedMachines(files);
   const named = namedRoutingOf(raw.contexts);
   if (!named) return { kind: "application", tree: generateMerged(files, outputName, 2) };
   if (!routeRecordNames(raw).length)
-    return { kind: KIND[named], tree: generateMerged(files, outputName, 4) };
+    return { kind: KIND[named], tree: generateMerged(files, outputName, 4, undefined, true, undefined, true) };
   // The route record has done its job once DSR is chosen -- see routeRecord.ts.
   return {
     kind: "DSR",
-    tree: generateMerged(withoutRouteRecords(files, raw), outputName, 4, undefined, true, "dsr"),
+    tree: generateMerged(withoutRouteRecords(files, raw), outputName, 4, undefined, true, "dsr", true),
   };
 }

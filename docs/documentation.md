@@ -228,32 +228,34 @@ relation) are realised by the simulator and not stored.
 
 ---
 
-## 7. Generated and hand-written
+## 7. Translated and stored
 
 The line follows the project's four-by-four class matrix. A node's behaviour splits into what
 every WSN protocol shares and what one protocol decides.
 
-| Generated | Hand-written (the Specific layer) |
+| Translated from the model and the patterns | Stored protocol logic (the Specific layer) |
 |---|---|
 | sensing, packet creation, buffering, send and receive | parent selection and link cost (MintRoute) |
-| the packet type classes (`PPkt`) | route discovery, reply and error handling (AODV) |
+| the packet type classes (`PPkt`) | route discovery, reply, error and hello handling (AODV) |
 | the neighbour table and its per-link counters | path accumulation and the route cache (DSR) |
 | the flooding of control packets, with duplicate suppression | the route fields carried in a protocol's packets |
 | the route-table operation `addEntry` and route publication (structure 4) | which route a node chooses |
 
-The hand-written part is written as **test code**, pasted into the generated module. Three
-conventions keep it separate from the generator:
+No rule can produce the right-hand column, because the models do not state it. The tool keeps it
+as code ported from an existing implementation and adds the part that matches the routing in
+use (structure 4; `--no-logic` leaves it out):
 
-- **It is marked.** Every pasted line carries `[MintRoute test code]`, `[AODV test code]` or
-  `[DSR test code]`.
-- **It is switched.** A boolean NED parameter (`mintRoute`, `aodv`, `dsr`) turns the test code
-  on. With it off, the module is the generated one.
-- **It stays out of the generator.** The generator's output is the same with or without it.
+| Routing | Ported from | Licence of the module |
+|---|---|---|
+| MintRoute | the MintRoute port for INET | LGPL-3.0-or-later |
+| AODV | INET's `Aodv.cc` | LGPL-3.0-or-later |
+| DSR | DSR-UU | GPL-2.0-or-later |
 
-A forgotten paste is silent: the unedited module runs, ends at a recognisably different event
-count, and records no result scalars. Each case study's page says which scalar to look for.
-Support code for measurement (the tree drawing, the node-failure switch, the result scalars) is
-test code too, in marked blocks that can be left out without changing the protocol.
+The rest of the tool is under the MIT licence. The added code is marked in the module
+(`[AODV logic]`, `[DSR logic]`), and a boolean NED parameter (`mintRoute`, `aodv`, `dsr`,
+on by default) switches it off. Code used only for measurement, such as the tree drawing, the
+node-failure switch and the result scalars, is not part of the tool; the case-study pages
+describe it.
 
 ---
 

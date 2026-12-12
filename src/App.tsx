@@ -7,7 +7,7 @@ type EbFiles = { name: string; xml: string }[];
 // The page does one thing: one project in, one module out, from the leaf
 // machine, which the whole chain merges into. Which module is read off the model
 // and never asked (generateForInput): an application module when no sink is
-// named, otherwise the network module for MintRoute, AODV or DSR.
+// named, otherwise the network module with the logic of MintRoute, AODV or DSR.
 
 export default function App() {
   const [log, setLog] = useState<string[]>([]);
@@ -80,8 +80,8 @@ export default function App() {
       // and an exact post-GC heap baseline. The caveat travels with the number,
       // in the console object below, so it cannot be quoted out of context.
       const t0 = performance.now();
-      // The patterns ship inside the tool, so there is no second project to
-      // upload and nothing to choose.
+      // The patterns and the protocol logic ship inside the tool, so there is no
+      // second project to upload and nothing to choose.
       const { kind, tree } = generateForInput(files, outputName.trim());
       const genMs = performance.now() - t0;
 
@@ -89,7 +89,7 @@ export default function App() {
         (n, x) => n + x.content.replace(/\n$/, "").split("\n").length, 0);
       append(kind === "application"
         ? "Detected: no sink named → application module."
-        : `Detected: ${kind} → network module for ${kind}.`);
+        : `Detected: ${kind} → network module with ${kind} logic.`);
       append(`Generated in ${genMs.toFixed(1)} ms (${outLines} lines). See the browser console for detail.`);
       console.info("WSN-CodeGen generation", {
         generationMs: Number(genMs.toFixed(3)),
@@ -228,7 +228,9 @@ export default function App() {
           <p className="w-full text-sm text-gray-700">
             The model decides the module: an application module when it names no sink, otherwise
             a network module for MintRoute, AODV or DSR, carrying the <em>PPkt</em> and{" "}
-            <em>PRouteTable</em> patterns. The protocol&rsquo;s route decisions are not generated.
+            <em>PRouteTable</em> patterns and the protocol&rsquo;s route decisions. Those decisions are
+            stored in the tool, ported from existing implementations, not translated from the model. They
+            keep their source&rsquo;s licence: LGPL for MintRoute and AODV, GPL for DSR.
           </p>
           <label className="flex flex-col gap-1 text-sm text-gray-700">
             Output name

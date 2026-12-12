@@ -73,7 +73,7 @@ the measurement support removed):
 | SensorApp V2 | 32 / 16 | 133 / 43 | 4.16 / 2.69 | 2 / 0 | 14 / 10 |
 | MintRoute | 137 / 31 | 469 / 114 | 3.42 / 3.68 | 7 / 2 | 19 / 17 |
 | AODV | 182 / 58 | 583 / 264 | 3.20 / 4.55 | 9 / 7 | 18 / 25 |
-| DSR (against DSR-UU) | 167 / 318 | 592 / 1,397 | 3.54 / 4.39 | 10 / 33 | 16 / 43 |
+| DSR (against DSR-UU) | 167 / 318 | 595 / 1,397 | 3.56 / 4.39 | 10 / 33 | 16 / 43 |
 
 Each cell is *module / baseline*. CCN is McCabe's cyclomatic complexity of one
 function: 1 plus each `if`, `for`, `while`, `case`, `catch`, `&&`, `||` and `?`. The MintRoute and
@@ -85,7 +85,7 @@ DSR-UU, against DSR-UU's modified copy (adapted to this simulator, test logging 
 unmodified source gives the same CCN figures); see the [DSR page](dsr.md).
 
 As scored, every protocol module's average is below its baseline's: MintRoute 3.42 against 3.68,
-AODV 3.20 against 4.55, DSR 3.54 against 4.39. Three things limit that reading. The totals are not
+AODV 3.20 against 4.55, DSR 3.56 against 4.39. Three things limit that reading. The totals are not
 below (MintRoute 469 against 114, AODV 583 against 264), because the module carries the whole
 Event-B model. About a quarter of the fall in MintRoute's average since 4.35 is the nine helper
 functions the changes added, and 13 CCN per module come from writing an accumulation as `|=`,

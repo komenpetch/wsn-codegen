@@ -250,4 +250,7 @@ WSN formal-modelling work of Intana et al. (ECTI-CON 2020).
 
 ## License
 
-See [LICENSE](LICENSE).
+The tool is under the MIT licence, see [LICENSE](LICENSE), with one exception: the protocol
+logic it adds to network modules is ported from other software and keeps its licence
+(LGPL-3.0-or-later for MintRoute and AODV, GPL-2.0-or-later for DSR). A generated module that
+contains it carries the same licence. Details: [src/assets/protocol-logic/LICENSE.md](src/assets/protocol-logic/LICENSE.md).
