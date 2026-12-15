@@ -41,3 +41,7 @@ runs-pre-trules.ndjson
 
 # This machine's agent configuration, not part of the tool.
 .claude/
+
+# Agent configuration for this machine (repo-local CLAUDE.md, docs/agents); not part of the tool.
+/CLAUDE.md
+/docs/agents/
