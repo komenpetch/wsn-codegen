@@ -45,3 +45,9 @@ runs-pre-trules.ndjson
 # Agent configuration for this machine (repo-local CLAUDE.md, docs/agents); not part of the tool.
 /CLAUDE.md
 /docs/agents/
+
+# Modules generated from the advisor's C0_project. Kept locally for the tests that read that
+# project; not published until the advisor agrees (see docs/about.md, Availability).
+/tests/fixtures/networkPair/structure3/
+/tests/fixtures/protocolLogic/
+/tests/__baseline__/applayer-v4.json
