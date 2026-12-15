@@ -62,8 +62,8 @@ Differences from DSR-UU, all recorded:
 
 ## Run it
 
-Generate and paste as above, then build and run the harness in `harness/v4_dsr` with `build.sh`
-and `CONFIG=<name> run.sh`. The NED parameter `dsr` switches the test code and `failAt` the
+Generate and paste as above, then build and run the simulation harness (not part of this
+repository) with `build.sh` and `CONFIG=<name> run.sh`. The NED parameter `dsr` switches the test code and `failAt` the
 node-failure switch.
 
 - **Discovery only.** No data, no route error, no route maintenance.
@@ -194,7 +194,7 @@ The three versions of DSR-UU, measured the same way:
 
 ## Files
 
-[`harness/v4_dsr/`](../harness/v4_dsr/README.md): `omnetpp.ini` with each configuration and its
+The `v4_dsr` harness (not part of this repository): `omnetpp.ini` with each configuration and its
 expected result; the field; `build.sh`, `run.sh`; `route.mjs`, `tree_svg.mjs`; `invariants.sh`,
 `type_check_b3.sh`, `leak_check.sh`. The earlier version's baseline (`DSRRoute`, `CTL6`) and its
 scripts are kept there as a record.

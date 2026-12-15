@@ -212,7 +212,6 @@ AODV and DSR run at 250 kbps because INET's own AODV frames are 52 bytes against
 - **Red-capable** means the checker was shown to fail on a deliberately broken copy. A checker
   that cannot go red proves nothing.
 
-The harness sources for each case study are under [`harness/`](../harness/README.md): the
-configurations, the field, the build and run scripts, the checkers, and the readme with each
-measured result in full. Which inputs and generated files are published is on the
+The harness sources for each case study (configurations, field, build and run scripts, checkers) are
+not part of this repository. Which inputs and generated files are published is on the
 [About](../about.md#availability) page.

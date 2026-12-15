@@ -50,9 +50,9 @@ and reverted.
 
 1. Generate the module as above and paste the test code into it. Every pasted line is marked
    `[MintRoute test code]`, and the NED parameter `mintRoute` switches it on.
-2. Build the harness in `harness/v4_mintroute` with `build.sh`, then run one configuration with
-   `CONFIG=<name> run.sh`. The scripts assume the OMNeT++ and INET layout of the author's
-   machine; the harness readme gives the details.
+2. Build the simulation harness (not part of this repository) with `build.sh`, then run one
+   configuration with `CONFIG=<name> run.sh`. The scripts assume the OMNeT++ and INET layout of
+   the author's machine.
 
 Settings: the sink is outside the set of destinations, so it originates; only the sink beacons
 (the sensors' beacon interval is 0), as in `MintRoute.cc`. Every node route-floods every 20 s.
@@ -237,7 +237,7 @@ about the complexity target.
 
 ## Files
 
-[`harness/v4_mintroute/`](../harness/v4_mintroute/README.md): `omnetpp.ini` with every
+The `v4_mintroute` harness (not part of this repository): `omnetpp.ini` with every
 configuration, its prediction and its result; the field; `build.sh`, `run.sh`, `loop.sh`;
 `tree.mjs` (the tree checker), `compare.mjs` (baseline beside generated), `invariants.sh`,
 `type_check.sh`, `leak_check.sh`; the hand-written class (`MintRoute.{h,cc,ned}`,

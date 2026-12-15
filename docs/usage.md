@@ -131,8 +131,8 @@ The output plugs in where a node's application goes.
 
 The module is a network protocol sitting directly above the MAC, so the node needs no IPv4
 and no application. The generated `.ned` includes a wrapper, `EbWsnNetworkLayer`, that puts
-the module beside ARP and a dispatcher. The harness in [`harness/`](harness/README.md) wires
-it like this (excerpt from `v4_mintroute/omnetpp.ini`):
+the module beside ARP and a dispatcher. A simulation configuration wires it like this (excerpt
+from the MintRoute run configuration):
 
 ```ini
 **.hasIpv4 = false

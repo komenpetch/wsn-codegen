@@ -33,17 +33,13 @@ University, Phuket Campus. To reach the project, open an issue in the
 - **Tool:** <https://komenpetch.github.io/wsn-codegen/>
 - **Source:** <https://github.com/komenpetch/wsn-codegen>, MIT licence, except the stored protocol logic (LGPL and GPL, see
   [Documentation](documentation.md#7-translated-and-stored)): the engine, the bundled
-  pattern extension, the tests, one application-layer example project and the harness sources
+  pattern extension, the tests and one application-layer example project
 - **Example project and its generated files:** on the [home page](index.md#try-it), built from
   the repository's own fixture each time the site is built
 - **Rule catalog:** [Translation rules](TRANSLATION_RULES.md), all 39 rules, with the Event-B
   shape, the C++ produced, the storage form assumed, and the pattern events that evidence each
   one; [Rule map](rule-map.md) says which source rule implements which, and is generated from
   the rule source so it cannot drift
-- **Harnesses:** [harness/](harness/README.md), the simulation setups and checkers behind every
-  measured number
-- **Findings:** [findings/netlayer/](findings/netlayer/README.md), the dated studies and defect
-  reports
 
 **Not published yet**
 
@@ -51,8 +47,9 @@ University, Phuket Campus. To reach the project, open an issue in the
 - the module generated from them for each protocol; and
 - the protocol test code that is pasted into those modules, with its paste guides.
 
-The case-study pages describe each of these, and the harness sources let the measurements be
-read; the three items above are what is needed to repeat a protocol run from the start.
+The case-study pages describe each of these. The simulation harnesses and the dated working notes
+behind the measurements are not part of this repository; the three items above are what is needed to
+repeat a protocol run from the start.
 
 ## How to cite
 

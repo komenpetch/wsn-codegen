@@ -44,8 +44,8 @@ arrival, before any of that model state is touched.
 
 ## Run it
 
-Generate and paste as above, then build and run the harness in `harness/v4_aodv` with
-`build.sh` and `CONFIG=<name> run.sh`. Three NED parameters switch the test code: `aodv`
+Generate and paste as above, then build and run the simulation harness (not part of this
+repository) with `build.sh` and `CONFIG=<name> run.sh`. Three NED parameters switch the test code: `aodv`
 (the protocol), `useHelloMessages` (HELLO and the lost-link rule) and `failAt` (the node-failure
 switch).
 
@@ -224,7 +224,7 @@ tested scenarios, and says nothing about complexity.
 
 ## Files
 
-[`harness/v4_aodv/`](../harness/v4_aodv/README.md): `omnetpp.ini` with each configuration, its
+The `v4_aodv` harness (not part of this repository): `omnetpp.ini` with each configuration, its
 prediction and its result; the field; `build.sh`, `run.sh`; `route.mjs`, `fail.mjs`,
 `tree_svg.mjs`; `invariants.sh`, `type_check.sh`, `leak_check.sh`; the baseline classes
 (`BaselineAodv.*`) and `derive_baseline_net.mjs`; `similarity_aodv.mjs`.

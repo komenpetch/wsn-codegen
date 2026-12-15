@@ -314,4 +314,3 @@ built, so they match the current generator.
 | [Translation rules](TRANSLATION_RULES.md) | all 38 rules: the Event-B shape, the C++ produced, the storage form assumed, the evidence |
 | [Rule map](rule-map.md) | which source rule implements which catalog rule |
 | [Interface mapping](INTERFACE_MAPPING.md) | the per-interface Event-B to C++ mapping the catalog was induced from |
-| [Findings](findings/netlayer/README.md) | the dated studies and defect reports behind the network-layer work |

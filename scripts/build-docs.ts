@@ -13,11 +13,9 @@
 //
 //   Rendered:     the pages a reader needs to use the tool or to check a claim of the
 //                 paper (guide, case studies, the rule catalog and its evidence).
-//   Linked only:  docs/harness/** and docs/findings/**. They are dated working notes.
-//                 They name local paths, scratch folders and design notes that are not in
-//                 the repository, so rendering them would present internal logs as
-//                 documentation and leave dead references on the page. A link to the
-//                 file on GitHub gives a reader the source and promises nothing more.
+//   Not in the repo: the simulation harnesses and the dated findings notes were moved
+//                 out of docs/ (2026-12-15). They named local paths and scratch folders, so
+//                 nothing here may link to them.
 //
 // A link to anything that is not rendered becomes a GitHub link; a link to something
 // that does not exist, or that leaves the repository, is a BUILD ERROR. A page that

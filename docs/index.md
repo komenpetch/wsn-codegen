@@ -81,5 +81,3 @@ default of the command line) and
 | [Rule map](rule-map.md) | which source rule implements which catalog rule |
 | [Interface mapping](INTERFACE_MAPPING.md) | the per-interface Event-B to C++ mapping the catalog was induced from |
 | [About](about.md) | the project, the people, availability, and how to cite it |
-| [Harness](harness/README.md) | the simulation harnesses every measured number came from |
-| [Findings](findings/netlayer/README.md) | the dated studies and defect reports behind the network-layer work |

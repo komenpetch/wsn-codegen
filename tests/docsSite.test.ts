@@ -84,9 +84,10 @@ describe("documentation site, built from the real docs/", () => {
     }
   });
 
-  it("links the harness and findings to their source on GitHub", () => {
+  it("does not link the harness or findings, which are not in the repository", () => {
     const html = readFileSync(join(out, "case-studies", "mintroute.html"), "utf8");
-    expect(html).toContain("https://github.com/komenpetch/wsn-codegen/blob/main/docs/harness/v4_mintroute/README.md");
+    expect(html).not.toContain("docs/harness");
+    expect(html).not.toContain("docs/findings");
   });
 
   it("links source files outside docs/ to the repository too", () => {
