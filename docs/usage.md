@@ -148,6 +148,9 @@ from the MintRoute run configuration):
 **.wlan[*].mac.typename   = "Smac"
 ```
 
+The `Smac` line is what the case-study runs used. It is not part of this repository, so use any MAC
+your INET build has when you run your own.
+
 Two things differ from an application. The generated `.ned` declares no package, so the
 directory that holds it must be package-less too. And the module needs its own sink address,
 because a node recognises the sink by comparing addresses.
@@ -164,7 +167,7 @@ configurations, the field and the expected results.
 | "Class `EbWsn` not found" | the simulation was launched from a different project's executable; build and run the project that contains the generated files |
 | exit 127 with a message naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; run from the OMNeT++ CLANG64 shell, with `source setenv` done and `inet4.5/src` on `PATH` |
 | `make` finds no source, or asks for a file that is gone | the Makefile bakes in its source list when `opp_makemake` writes it; regenerate it whenever a file is added, removed or renamed |
-| a debug build fails at run time on a missing MAC | the debug INET library in this tree does not contain `Smac`; build the release configuration |
+| a debug build fails at run time on a missing MAC | a debug INET library may not contain the MAC the run names (the author's did not contain `Smac`); build and use the release configuration |
 | an action from the model is missing | the model may spell relational override with a printable glyph rather than Rodin's **U+E103**; see [Documentation §2](documentation.md) |
 | `// UNTRANSLATED` in the output | the catalog has no rule for that clause. The event is deliberately closed with `return false` so it cannot report a transition that did not happen. Nothing is silently lost |
 | the module runs but sends nothing | check whether you generated with `--v1`; sending nothing is that structure's documented behaviour |

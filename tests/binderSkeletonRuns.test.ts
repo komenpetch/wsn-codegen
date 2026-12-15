@@ -12,9 +12,9 @@ import { convertBinder, helperText, FIRED_MEMBER } from "../src/engine/binderSke
 // step the two must agree on the result, on every candidate the event was tried on and in what order, on the
 // relation afterwards and on the counters.
 //
-// Needs a C++ compiler (g++, clang++ or $CXX); skipped, not failed, where there is none.
+// Needs a C++ compiler (g++, clang++, $CXX, or OMNeT++'s clang under $OMNETPP_ROOT); skipped, not failed, where there is none.
 
-const candidates = [process.env.CXX, "g++", "clang++", "C:/Users/Komen/Desktop/omnetpp-6.3.0/tools/win32.x86_64/clang64/bin/clang++.exe"]
+const candidates = [process.env.CXX, "g++", "clang++", (process.env.OMNETPP_ROOT ? `${process.env.OMNETPP_ROOT}/tools/win32.x86_64/clang64/bin/clang++.exe` : undefined)]
   .filter((c): c is string => !!c);
 const compiler = candidates.find((c) => {
   const env = { ...process.env, PATH: `${dirname(c)}${delimiter}${process.env.PATH ?? ""}` };
