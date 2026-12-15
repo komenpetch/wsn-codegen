@@ -1,256 +1,260 @@
 # wsn-codegen
 
-Generate compilable **OMNeT++/INET 4.5** C++ from a pattern-based **Rodin Event-B** wireless-sensor-network
-model. Load a Rodin project — any refinement chain, names are not fixed (`pM1` / `uM2` / `pM3` / `uM4`
-/ `pM5` / …) — and the tool **merges the whole chain** into one INET application module modelled on
-INET's `SensorApp` (an `inet::ApplicationBase` subclass), emitting exactly three files — `<Name>.h`,
-`<Name>.cc`, `<Name>.ned` — ready to drop into an INET simulation. (The merged module is the
-most-refined machine, flattened over its refinement chain.)
+Generates compilable **OMNeT++ / INET 4.5** C++ from a pattern-based **Rodin Event-B** model of a
+wireless sensor network (WSN).
 
-It is a **client-side web app** (TypeScript + React + Vite) — nothing is uploaded; parsing and code
-generation run entirely in your browser. A headless CLI + compile gate are included for scripting.
+Load a Rodin project (any refinement chain; machine names are not fixed) and the tool merges the
+whole chain into **one module** and writes exactly three files: `EbWsn.h`, `EbWsn.cc` and
+`EbWsn.ned`. Depending on the model, the module is an application (shaped like INET's `SensorApp`)
+or a network protocol (shaped like INET's `MintRoute`) for MintRoute, AODV or DSR.
 
-**Live demo:** https://komenpetch.github.io/wsn-codegen/
+- **Live tool:** <https://komenpetch.github.io/wsn-codegen/>
+- **Documentation:** <https://komenpetch.github.io/wsn-codegen/docs/>
 
-> **Application layer.** Each Event-B event is translated to a guarded `bool` method, wrapped in a
-> working SensorApp-shaped shell. The CommPattern `send_down`/`send_up` pair is emitted under
-> SensorApp's own names — `sendSensorPacket(...)` (transmit) and a `socketDataArrived(...)` overload
-> (receive) — carrying SensorApp's packet-flow structure inside the Event-B guards/actions; binding
-> the model identities at the two marked extension points is the step you complete by hand — see
-> [What it does / doesn't do](#what-it-does--doesnt-do).
+The tool runs entirely in the browser (TypeScript, React, Vite); nothing is uploaded. A command-line
+interface does the same job for scripts.
 
----
-
-## Quick start
-
-Prerequisites: **Node.js 20+** and npm.
-
-```bash
-npm install
-npm run dev
-```
-
-Vite serves under the GitHub Pages base path, so open the URL it prints —
-**http://localhost:5173/wsn-codegen/** (not the bare `/`).
-
-To preview the production build instead:
-
-```bash
-npm run build
-npm run preview     # http://localhost:4173/wsn-codegen/
-```
+> This is the tool of an undergraduate project, *Automatic Code Generation Framework from Event-B
+> Models for Wireless Sensor Networks*, extending the pattern-based modelling work of Intana et al.
+> (ECTI-CON 2020). Its success criterion is that the generated C++ **compiles and runs** in the
+> OMNeT++/INET simulator.
 
 ---
 
-## Using the web app
+## What is in the output
 
-1. Click **Load Event-B folder** (or **load a .zip**, or drag a `.zip` onto the page). No model handy?
-   Use the bundled **`tests/fixtures/shdecom`** folder (`pM1.bum` / `uM2.bum` / `pM3.bum`).
-   Which module you get is read from the model and never asked: an application module when it
-   names no sink (as this fixture does), otherwise a network module for MintRoute, AODV or DSR.
-2. The tool lists **every machine** it detects and the module they merge into (the most-refined
-   machine; the output name defaults to `EbWsn` and is editable). Click **Generate → save** —
-   it merges the whole chain into one module.
-3. Choose where to write the three files:
-   - **Chrome / Edge** — a native folder picker writes them directly (File System Access API).
-   - **Firefox / Safari / mobile** — the files download as **`generated-cpp.zip`**.
-
-The on-screen log reports each step. Cancelling a picker logs `Cancelled.` (not an error).
-
-## Using the CLI + compile gate
-
-```bash
-npm run generate                                  # tests/fixtures/shdecom → out/
-npm run generate -- <dir|project> <outDir>        # any Rodin project
-npm run generate -- MintRoute out-m4 --machine M4 # a named machine, not the leaf
-npm run generate -- <dir|project> <outDir> --v1   # emitted-structure version (see below)
-```
-
-`<dir|project>` is a path, or one of the labels in `scripts/projects.ts` (`MintRoute`, `RTMCS`,
-`AppLayer`).
-
-`scripts/generate.ts` reads a folder of Event-B `.bum`/`.buc` files and **merges the whole
-refinement chain** into one module (the most-refined machine, flattened, unless `--machine` names
-another). Then syntax-check the
-generated `.cc` against real INET 4.5 headers — the project's single measurable success criterion
-(Form 01 §6). The exact toolchain paths and command are in
-**[scripts/compile-gate.md](scripts/compile-gate.md)**; the merged module passes `-fsyntax-only`.
-
-**Emitted-structure versions** (`--v1`…`--v5`, **default v4**) all pass the compile gate. v1–v4 are
-**frozen** — they are the project report's compare-table evidence:
-
-| | Structure |
-|---|---|
-| **v1** | the original pre-SensorApp structure (`RoutingProtocolBase`, empty lifecycle stubs, pattern pair untouched) |
-| **v2** | v1 with *only* the CommPattern pair changed into the merged SensorApp functions (plus the minimal members those bodies need) |
-| **v3** | the full SensorApp shell described below |
-| **v4** | v3 + **SensorApp behavioural parity** and a **self-contained header** (current default) |
-| **v5** | v4's shell carrying the packet pattern class **PPkt**, taken from another project via `--ppkt-from` |
-
-**v4 is the one to use.** v3 compiled and ran but transmitted nothing: the transmit call sat behind
-an unbound extension point. v4 emits the baseline call, so the module reproduces `SensorApp`'s
-traffic exactly (measured in an identical harness: 0 → 59/60/60 packets sent and 6 received, the
-same as the baseline on every node). Similarity to `SensorApp` rose 67.3 % → 93.9 %, with the shell
-at 100 % and 15/15 functions statement-identical. v4 also inlines the Event-B context and helpers
-into the generated header — v1–v3 `#include` the `eb_context.h`/`eb_helpers.h` fixtures, which only
-the CLI staged, so a **web download of v1–v3 could not compile**. v4 has no such dependency.
-
----
-
-## Output: three files (the merged module)
-
-**One project + one target machine → exactly three files, one module.** The whole refinement chain
-flattens into the most-refined machine first, so a chain of any length collapses to one output; the
-packet classes and the NED wrapper go inside those same three files.
-
-How much is in them depends on the model, and nothing selects it by hand:
-
-| | model with no medium (app layer) | model with a medium (app + network layer) |
+| | Model has no medium (application layer) | Model has a medium (network layer) |
 |---|---|---|
-| `<Name>.h` / `<Name>.cc` | `ApplicationBase` subclass shaped like INET's `SensorApp` | `NetworkProtocolBase, INetworkProtocol` shaped like INET's `MintRoute`, **plus** the `PPkt` chunk classes, one `send<Type>Broadcast` per packet type, the event scheduler and the medium binding |
-| `<Name>.ned` | `simple <Name> like IApp` bound via `@class`, with SensorApp's parameters, signals and statistics | `simple <Name> extends NetworkProtocolBase like INetworkProtocol` **and** the `<Name>NetworkLayer` compound module INET needs to slot it into a node |
-| example | `Pm3Wsn` from `pM1 → uM2 → pM3` | `M4Wsn` from MintRoute `M0 → … → M4` |
+| `EbWsn.h`, `EbWsn.cc` | `inet::ApplicationBase` subclass shaped like INET's `SensorApp` | `NetworkProtocolBase` + `INetworkProtocol` subclass shaped like INET's `MintRoute`, with the packet classes, one send method per packet type, an event scheduler and the medium binding |
+| `EbWsn.ned` | `simple EbWsn like IApp` | `simple EbWsn like INetworkProtocol` plus an `EbWsnNetworkLayer` compound module |
 
-The test is the medium, read off the model: does it serialise a packet field by field, hand it to a
-shared relation, and deliver it to whoever a propagation variable names? The app-layer chain has the
-CommPattern pair but none of that, so it answers no and keeps the app-layer shell. The CLI says which
-one it emitted, having read that back off the generated text rather than predicted it.
+Every Event-B event becomes one guarded `bool` method. The Event-B context and the helper
+templates are inlined into the header, so the three files compile on their own. Each module sits in
+its own C++ namespace, so two generated modules can be linked into one executable.
 
-The name is layer-neutral on purpose (`<Leaf>Wsn`, not `…App` or `…Net`): one generator, one output,
-one name, whatever the model turns out to contain. Each module is emitted inside its own C++ namespace
-(`namespace eb_<name>`, with the NED `@class` qualified to match), so two generated modules can be
-linked into one executable — without it the second one's inlined Event-B context redefines the first's.
+Which of the two you get is read from the model, never asked for. Clauses the 39-rule catalog
+cannot translate are emitted as `// UNTRANSLATED` comments and the event refuses to fire; nothing
+is dropped silently.
 
-**v5** is the third combination: the app layer's SensorApp shell carrying PPkt from a *different*
-project's packet-type partition, because the packet pattern class is a pattern and not a possession of
-the protocol it was read off.
+---
+
+## 1. Install the tool
+
+Requires **Node.js 20 or later** (tested on Node 22) and npm.
 
 ```bash
-npm run generate -- AppLayer out-v5 --v5 --ppkt-from MintRoute --ppkt-machine M4
+git clone https://github.com/komenpetch/wsn-codegen
+cd wsn-codegen
+npm install
 ```
 
-Everything below describes the app-layer half, which is present either way.
+Run the web app locally:
 
-The generated class is a working **SensorApp-shaped shell**, and the model's CommPattern events are
-**emitted under SensorApp's names, merged with its structures** (thesis Steps S4/S5): Event-B
-`send_down` becomes `bool sendSensorPacket(...)` — its Event-B guards, then SensorApp's transmit
-structure (build a packet, tag it, `socket->send`); Event-B `send_up` becomes a
-`bool socketDataArrived(...)` model overload — its guards, the receive accounting, then its Event-B
-state actions. Every other event keeps its Event-B name and pure translation-rules body, and each
-renamed method carries an `// Event-B: …` provenance comment. A model without the pair gets
-SensorApp's own `void sendSensorPacket()` as fallback. `handleMessageWhenUp` dispatches the sensing
-timer (send-down flow) and socket messages (send-up flow via the `socketDataArrived` callback);
-lifecycle handlers open/close the `L3Socket`; the public constructor is seeded from
-`INITIALISATION`; state fields are ENC-typed.
+```bash
+npm run dev          # open http://localhost:5173/wsn-codegen/  (note the base path)
+```
 
-**In v4** the module additionally reaches `SensorApp` behaviour: the sensing timer calls the
-baseline `void sendSensorPacket()`, the socket callback counts receptions, `openSocket` carries the
-ipv4/ipv6/address-type fallback, and `initialize` resets the counters and registers them with
-`WATCH()`. The baseline and model forms coexist as C++ overloads — `void sendSensorPacket()` does
-the transmitting, while `bool sendSensorPacket(Node, PktId)` remains the translated `send_down`
-event with its guards intact, still unwired. Driving the model form needs the simulation identities
-bound to model elements *and* the context populated, which is the network-layer stage; the emitted
-`EXTENSION POINT` comments say so at the call sites.
+Or use the command line. The repository ships one small public project, `tests/fixtures/shdecom`:
 
-The Event-B context and helpers are **inlined into the generated header in v4** (element aliases,
-context constants, and the pair-set `inDom`/`inRan` templates), so the output is self-contained.
-Constants are derived from the project's own `.buc` contexts, each citing the axiom that fixes it
-(e.g. `BROADCAST = -1` from `axm0_71`). Constants whose axioms give only properties — `ND ⊆ ℕ` names
-no elements — are declared and flagged for the simulation harness to populate. v1–v3 instead
-`#include` the `eb_helpers.h` / `eb_context.h` fixtures from `src/assets/`, which the CLI stages
-next to the output.
+```bash
+npm run generate -- tests/fixtures/shdecom out
+```
 
-### What it does / doesn't do
+This writes `EbWsn.h`, `EbWsn.cc` and `EbWsn.ned` into `out/`.
 
-**Generated for you:** the model's state fields (typed by encoding form ENC1–6), the SensorApp-shaped
-shell (timer, socket, lifecycle), one guarded `bool` method per event — early-return guards followed
-by the translated action statements — and the CommPattern pair emitted as
-`sendSensorPacket`/`socketDataArrived` with the SensorApp transmit/receive structures merged inside.
+### Choosing the emitted structure
 
-**Hand-completed:** binding the model identities at the two marked `EXTENSION POINT` comments —
-in `handleMessageWhenUp` (which node/packet ids drive `start_tx`/`send_down` when the timer fires)
-and in `socketDataArrived` (which ids the delivered packet maps to for `send_up`) — together with
-populating the context values the harness must supply (`ND`, `Dests`, `type`, `initialSrcAddr`,
-`finalDestAddr`, declared but empty, since the axioms give properties rather than elements). The
-generator produces the structures; it cannot know the protocol-specific identity mapping between
-simulation packets and model elements.
+| Flag | Structure |
+|---|---|
+| `--v1` | `SensorApp`-shaped shell, transmit not bound. Sends nothing, by design; kept for the paper's before/after comparison |
+| `--v2` | the same shell with the transmit bound (**default**) |
+| `--v3` | a network protocol module with the bundled `PPkt` and `PRouteTable` extension |
+| `--v4` | structure 3 plus next-hop routing, and the stored protocol logic for the chosen routing |
 
-Note that from v4 this is no longer needed just to get a *working* module: the baseline
-`sendSensorPacket()` already transmits. The hand step is what lets the **model** drive the
-transmission instead of the baseline shell.
+Related options: `--routing mintroute|aodv|dsr` picks the control-packet split for structures 3 and 4
+(`dsr` is structure 4 only), `--machine <name>` generates from a named machine instead of the
+most-refined one, `--no-logic` leaves out the stored protocol logic, and `--no-drain` turns off the
+bounded repeat of non-creating events in each scheduler pass.
 
-### Dropping into OMNeT++/INET
+The web app always reads the module kind from the project; the options above are CLI-only.
 
-For a compile-and-run recipe against a real INET 4.5 project (toolchain paths, `opp_makemake` flags,
-and headless-run notes) see **[docs/OMNETPP_INTEGRATION.md](docs/OMNETPP_INTEGRATION.md)**.
+---
+
+## 2. Install the simulator
+
+The generated modules were built and run with:
+
+| Component | Version used |
+|---|---|
+| OS | Windows 11 |
+| OMNeT++ | **6.3.0**, with its bundled clang 20.1.5 (CLANG64 toolchain) |
+| INET | **4.5.4** |
+
+1. **Install OMNeT++ 6.3.0** from <https://omnetpp.org/> and unpack it somewhere without spaces in
+   the path. Open its **MSYS2 CLANG64 shell** (`mingwenv.cmd`, or `tools/win32.x86_64/usr/bin/bash.exe`
+   after sourcing `setenv`).
+2. **Install INET 4.5** into a folder of its own and build it in release mode from the same shell:
+
+   ```bash
+   cd <inet4.5>
+   source setenv
+   make makefiles
+   make -j4 MODE=release
+   ```
+
+   This produces `libINET.dll` in `<inet4.5>/src`.
+3. **Use OMNeT++'s own compiler.** INET's libraries are built against that compiler's C++ library, so
+   a module must be built with it too. A separately installed GCC cannot link against them.
+
+Other operating systems were not tried.
+
+### Check that a generated module compiles
+
+A syntax check against the real INET headers needs no linking and takes seconds:
+
+```bash
+CLANG="<omnetpp>/tools/win32.x86_64/clang64/bin/clang++.exe"
+for cc in out/*.cc; do
+  "$CLANG" -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
+    -I "<inet4.5>/src" -I "<omnetpp>/include" "$cc"
+done
+```
+
+`-DINET_IMPORT` and the OMNeT++ include path are both required. Exit code 0 is the project's
+automated success criterion. More detail is in [`scripts/compile-gate.md`](scripts/compile-gate.md).
+
+---
+
+## 3. Run a generated module in a simulation
+
+1. Create an OMNeT++ project that **references `inet4.5`** and put `EbWsn.h`, `EbWsn.cc` and
+   `EbWsn.ned` in it. The generated `.ned` declares no package, so the project directory must be
+   package-less too.
+2. Generate the makefile and build the **release** configuration (INET's debug library in a
+   typical tree is not built):
+
+   ```bash
+   opp_makemake -f --deep -O out -KINET4_5_PROJ=<path to inet4.5> -DINET_IMPORT \
+     -I. '-I$(INET4_5_PROJ)/src' '-L$(INET4_5_PROJ)/src' '-lINET$(D)'
+   make MODE=release
+   ```
+
+   Regenerate the makefile whenever a file is added, removed or renamed.
+3. Point the nodes at the module in `omnetpp.ini`.
+
+   Structures 1 and 2 (application):
+
+   ```ini
+   *.sensor[*].app[0].typename = "EbWsn"
+   ```
+
+   Structures 3 and 4 (network protocol, directly above the MAC; no IPv4, no application):
+
+   ```ini
+   **.hasIpv4 = false
+   **.hasGn   = true
+   *.sensor*.numApps = 0
+   *.sink.numApps    = 0
+   *.sink.generic.typename    = "EbWsnNetworkLayer"
+   *.sensor*.generic.typename = "EbWsnNetworkLayer"
+   *.sink.generic.np.sinkAddress    = "sink"
+   *.sensor*.generic.np.sinkAddress = "sink"
+   **.wlan[*].typename       = "WirelessInterface"
+   **.wlan[*].radio.typename = "ApskScalarRadio"
+   ```
+
+   The case-study measurements also used the `Smac` MAC (`**.wlan[*].mac.typename = "Smac"`), which
+   is not part of this repository; any INET MAC works for your own runs.
+4. Run from the CLANG64 shell, with `libINET.dll` on the `PATH`:
+
+   ```bash
+   export PATH="<inet4.5>/src:$PATH"
+   ./<project>.exe -u Cmdenv -c <Config> -n ".;<inet4.5>/src" --sim-time-limit=60s
+   ```
+
+For headless runs, disable the OSG visualizer (`*.visualizer.osgVisualizer.typename = ""`).
+
+### If it fails
+
+| Symptom | Likely cause |
+|---|---|
+| exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`: use the CLANG64 shell, run `source setenv`, and put `<inet4.5>/src` on `PATH` |
+| `Class "EbWsn" not found` | the simulation was launched from another project's executable |
+| `make` wants a source file that no longer exists | the makefile bakes in its source list; regenerate it |
+| the run ends but nothing was sent | check you did not generate with `--v1` |
+| a multi-hop run behaves like one hop | read `attr configname` and the per-module `sensitivity` in the `.sca`; a radio setting that does not move with the network can turn the field into a full mesh |
+
+The [usage page](docs/usage.md) lists more.
+
+---
+
+## Protocol case studies
+
+The network-layer modules for **MintRoute**, **AODV** and **DSR** carry the translated model plus
+protocol logic ported from existing implementations (see [License](#license)). Each case-study page
+gives the input shape, what is generated and what is pasted in, the configurations, and the measured
+results:
+[MintRoute](docs/case-studies/mintroute.md) · [AODV](docs/case-studies/aodv.md) ·
+[DSR](docs/case-studies/dsr.md) · [overview](docs/case-studies/index.md).
+
+The Event-B case-study models and the simulation harnesses are not part of this repository.
+
+---
 
 ## Documentation
 
-`docs/` holds the material written to be published as the tool's website. Start at
-**[docs/index.md](docs/index.md)**.
+`docs/` is the source of the documentation site. Start at [docs/index.md](docs/index.md).
 
 | Page | For |
 |---|---|
-| [index.md](docs/index.md) | what the tool is, what it produces, and its scope |
-| [documentation.md](docs/documentation.md) | the pipeline, the Rodin input format, encoding selection, the output contract |
-| [TRANSLATION_RULES.md](docs/TRANSLATION_RULES.md) | the complete 39-rule catalog |
-| [rule-map.md](docs/rule-map.md) | which rule in `src/engine/rules.ts` implements which catalog rule — **generated**, run `node scripts/gen-rule-map.mjs` after changing the rules |
-| [usage.md](docs/usage.md) | running the tool, and placing the module in an OMNeT++ project |
-| [about.md](docs/about.md) | the project, the measured results, and what the tool does not do |
+| [index.md](docs/index.md) | what the tool is, what it produces, its scope |
+| [documentation.md](docs/documentation.md) | the pipeline, the Rodin input, encoding selection, the output contract |
+| [usage.md](docs/usage.md) | running the tool and placing the module in an OMNeT++ project |
+| [TRANSLATION_RULES.md](docs/TRANSLATION_RULES.md) | the 39-rule catalog |
+| [rule-map.md](docs/rule-map.md) | which source rule implements which catalog rule (generated by `node scripts/gen-rule-map.mjs`) |
+| [about.md](docs/about.md) | the project, results, availability, how to cite |
 
 ---
 
-## Project layout
+## Development
 
-```
-src/engine/     the pipeline: parser → flattener → encodingResolver →
-                rules → ruleEngine → codeEmitter (pipeline.ts wires them),
-                plus the network-layer half it calls when the model has a
-                medium: netPipeline.ts, packetTypes/packetModel/packetEmitter
-                (PPkt), mediumBinding, netProtocolShell, scheduler,
-                nodeIdentity, and the extra rule modules they compose in
-src/assets/     eb_helpers.h + eb_context.h (staged next to v1–v3 output; v4 inlines them)
-src/io/         folder read + folder/zip write (File System Access + fallbacks)
-src/App.tsx     thin UI shell (machine list + output-name; merges the whole chain)
-scripts/        headless generate CLI + compile-gate.md, the measurement probes
-                (scan/shapes/event) and the case-study paths (projects.ts)
-tests/          vitest suite + fixtures/shdecom + generation snapshots +
-                __baseline__/ (the frozen app-layer output)
-docs/           published documentation (index, documentation, usage, about,
-                the rule catalog and the rule map) + OMNeT++/INET integration
-                guide + findings/netlayer/ (the network-layer evidence trail)
-out/            local-only generator output (gitignored)
+```bash
+npm test                    # vitest suite (engine, snapshots, docs site)
+npm run typecheck           # tsc -b over src, scripts and tests
+npm run lint                # ESLint
+npm run build               # typecheck, production build, and the docs site into dist/
+npm run check:output -- <reference>   # byte-compare every output with a saved reference
 ```
 
-## Scripts
+A few tests compile and run C++ and need OMNeT++'s clang on the `PATH`; and tests that read the
+advisor's Event-B models are skipped when those folders are absent, as on a fresh clone.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Vite dev server (HMR) |
-| `npm run build` | type-check (`tsc -b`) + production build to `dist/` |
-| `npm run preview` | serve the production build locally |
-| `npm test` | run the vitest suite (engine unit tests + generation snapshots) |
-| `npm run lint` | ESLint |
-| `npm run generate` | merge a project into one module (+ shared headers) into `out/` |
-| `npm run scan` | untranslated-clause counts per machine, across the case studies |
-| `npm run shapes` | the same gap grouped by clause SHAPE (`--list` for the clauses) |
-| `npm run selftest` | check the shape detectors against known clauses |
+| `npm run generate` | merge a project into one module |
+| `npm run scan` | untranslated-clause counts per machine |
+| `npm run shapes` | the same gap grouped by clause shape |
 | `npm run event` | print one event's flattened guards and actions |
 
-Pushing to `main` deploys the built app to GitHub Pages via `.github/workflows/deploy.yml`
-(it runs the tests and build first).
+```
+src/engine/    the pipeline: parser → flattener → encoding → rules → emitter, plus the
+               network-layer passes (packet classes, scheduler, medium binding, shell)
+src/assets/    helper headers, the bundled pattern extension and the stored protocol logic
+src/io/        folder read, folder and zip write
+src/App.tsx    the web page
+scripts/       CLI, docs build, measurement and benchmark scripts
+tests/         unit tests, fixtures and generation snapshots
+docs/          the documentation site sources
+```
+
+Pushing to `main` runs the tests and the build, then deploys to GitHub Pages
+(`.github/workflows/deploy.yml`).
 
 ---
 
-## Context
-
-This tool is the Phase 3 deliverable of an undergraduate digital-engineering project, *Automatic Code
-Generation Framework from Event-B Models for Wireless Sensor Networks*, extending the pattern-based
-WSN formal-modelling work of Intana et al. (ECTI-CON 2020).
-
 ## License
 
-The tool is under the MIT licence, see [LICENSE](LICENSE), with one exception: the protocol
-logic it adds to network modules is ported from other software and keeps its licence
+The tool is under the **MIT** licence ([LICENSE](LICENSE)), with one exception: the protocol logic it
+adds to network modules is ported from other software and keeps that software's licence
 (LGPL-3.0-or-later for MintRoute and AODV, GPL-2.0-or-later for DSR). A generated module that
-contains it carries the same licence. Details: [src/assets/protocol-logic/LICENSE.md](src/assets/protocol-logic/LICENSE.md).
+contains it carries the same licence. Details: [`src/assets/protocol-logic/LICENSE.md`](src/assets/protocol-logic/LICENSE.md).
