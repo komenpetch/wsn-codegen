@@ -22,7 +22,7 @@ carries DSR-UU's names: the timer's target `dsr_rreq_route_discovery`, the trans
 npm run generate -- <pattern project> out --v4 --routing dsr
 ```
 
-## Translated and stored
+## Generated and pasted
 
 | Translated | Protocol logic ported from DSR-UU (`[DSR logic]`, switched by `dsr`) |
 |---|---|
