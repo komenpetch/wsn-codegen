@@ -14,7 +14,7 @@ measured. The [overview](case-studies/index.md) has the results side by side.
 ### SensorApp (application layer)
 
 - [Case study document](case-studies/sensorapp.md)
-- [Runnable example simulation](downloads/shdecom-simulation.zip) (see [Installation](installation.md#4-run-a-module-in-a-simulation))
+- [Runnable example simulation](downloads/shdecom-simulation.zip) (see [Installation](installation.md#3-run-your-first-simulation))
 - Example input and generated files: [project](downloads/shdecom-project.zip),
   [structure 2](downloads/shdecom-generated-structure2.zip),
   [structure 3](downloads/shdecom-generated-structure3.zip). These come from the repository's own

@@ -93,8 +93,10 @@ async function makeDownloads(repoRoot: string, out: string): Promise<string[]> {
   const example = join(repoRoot, "examples", "sensorapp");
   if (existsSync(example))
     await put(DOWNLOADS[3], [
-      ...["SensorNetwork.ned", "omnetpp.ini"].map((n) => ({ path: n, content: readFileSync(join(example, n), "utf8") })),
-      ...generateMerged(project, undefined, 2),
+      // One folder, with the IDE's project files, so it can be imported as it is unpacked.
+      ...[".project", ".cproject", ".oppbuildspec", "SensorNetwork.ned", "omnetpp.ini"]
+        .map((n) => ({ path: "sensorapp/" + n, content: readFileSync(join(example, n), "utf8") })),
+      ...generateMerged(project, undefined, 2).map((f) => ({ path: "sensorapp/" + f.path, content: f.content })),
     ]);
   return written;
 }
@@ -265,6 +267,18 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
 ${rest}
 </main>
 <footer class="site">Copyright &copy; 2026, College of Computing, Prince of Songkla University, Phuket Campus. Built from <code>docs/</code>${commit ? ` at commit <code>${commit}</code>` : ""}.</footer>
+<script>
+for (const pre of document.querySelectorAll("pre")) {
+  const b = document.createElement("button");
+  b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+  b.onclick = () => navigator.clipboard.writeText(pre.querySelector("code").textContent)
+    .then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1500); });
+  const box = document.createElement("div");
+  box.className = "code";
+  pre.replaceWith(box);
+  box.append(pre, b);
+}
+</script>
 </body>
 </html>
 `;
@@ -328,6 +342,8 @@ a{color:var(--accent)}
 code{font:.9em ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code);padding:.1em .3em;border-radius:3px}
 pre{background:var(--code);padding:.8rem 1rem;border-radius:6px;overflow-x:auto;line-height:1.4}
 pre code{background:none;padding:0}
+.code{position:relative}
+.copy{position:absolute;top:.4rem;right:.4rem;font:inherit;font-size:.75rem;padding:.15rem .6rem;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--muted);cursor:pointer}
 table{border-collapse:collapse;margin:1rem 0;display:block;overflow-x:auto;max-width:100%}
 th,td{border:1px solid var(--line);padding:.4rem .65rem;text-align:left;vertical-align:top}
 th{background:var(--code)}

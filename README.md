@@ -82,6 +82,8 @@ The web app always reads the module kind from the project; the options above are
 
 ## 2. Install the simulator
 
+Step by step, with the OMNeT++ IDE: the [installation page](https://komenpetch.github.io/wsn-codegen/docs/installation.html).
+
 The generated modules were built and run with:
 
 | Component | Version used |
@@ -91,8 +93,7 @@ The generated modules were built and run with:
 | INET | **4.5.4** |
 
 1. **Install OMNeT++ 6.3.0** from <https://omnetpp.org/> and unpack it somewhere without spaces in
-   the path. Open its **MSYS2 CLANG64 shell** (`mingwenv.cmd`, or `tools/win32.x86_64/usr/bin/bash.exe`
-   after sourcing `setenv`).
+   the path. Open its shell (`mingwenv.cmd`) and build it with `./configure` and `make -j16`.
 2. **Install INET 4.5** into a folder of its own and build it in release mode from the same shell:
 
    ```bash

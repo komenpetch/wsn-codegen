@@ -1,92 +1,115 @@
 # Installation
 
-To **generate** code you only need a browser. To **compile and run** the generated module you need
-OMNeT++ and INET.
+This page takes you from nothing to a simulation running in the OMNeT++ IDE. If you only want to
+**generate** code, open the [tool](https://komenpetch.github.io/wsn-codegen/) in your browser; there is
+nothing to install.
+
+On this page: [Before you start](#before-you-start) · [Install OMNeT++](#1-install-omnet) ·
+[Install INET](#2-install-inet) · [Run your first simulation](#3-run-your-first-simulation) ·
+[Use your own model](#4-use-your-own-model) · [Problems](#if-something-fails) ·
+[Command line](#optional-the-command-line)
 
 ---
 
-## 1. The tool
+## Before you start
 
-**In the browser:** open <https://komenpetch.github.io/wsn-codegen/>. There is nothing to install.
+You need Windows 11 and these three downloads:
 
-**On the command line:** you need Node.js 20 or later (tested on Node 22).
-
-```bash
-git clone https://github.com/komenpetch/wsn-codegen
-cd wsn-codegen
-npm install
-npm run generate -- tests/fixtures/shdecom out
-```
-
-This writes `EbWsn.h`, `EbWsn.cc` and `EbWsn.ned` into `out/`. The options are on the
-[Usage](usage.md) page.
-
----
-
-## 2. OMNeT++ and INET
-
-Every result on these pages was produced with these versions. Other operating systems were not tried.
-
-| Component | Version |
+| Download | Where |
 |---|---|
-| Operating system | Windows 11 |
-| OMNeT++ | 6.3.0, with its bundled clang 20.1.5 (CLANG64 toolchain) |
-| INET | 4.5.4 |
+| OMNeT++ **6.3.0**, the Windows archive | [omnetpp.org](https://omnetpp.org/download/old) |
+| INET **4.5.4** source (`inet-4.5.4-src.tgz`, about 21 MB) | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
+| The example project | [shdecom-simulation.zip](downloads/shdecom-simulation.zip) |
 
-1. Install **OMNeT++ 6.3.0** from <https://omnetpp.org/>, in a path without spaces. Open its MSYS2
-   CLANG64 shell (`mingwenv.cmd`).
-2. Unpack **INET 4.5** and build it in release mode from that shell:
-
-   ```bash
-   cd <inet4.5>
-   source setenv
-   make makefiles
-   make -j4 MODE=release
-   ```
-
-   This produces `libINET.dll` in `<inet4.5>/src`.
-3. Use OMNeT++'s own compiler. INET's libraries are built against its C++ library, so a module must
-   be built with it too; a separately installed GCC cannot link against them.
+Other operating systems were not tried.
 
 ---
 
-## 3. Check that a module compiles
+## 1. Install OMNeT++
 
-A syntax check against the real INET headers needs no linking and takes seconds:
+These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/installguide/ch-windows-omnetpp).
 
-```bash
-CLANG="<omnetpp>/tools/win32.x86_64/clang64/bin/clang++.exe"
-for cc in out/*.cc; do
-  "$CLANG" -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
-    -I "<inet4.5>/src" -I "<omnetpp>/include" "$cc"
-done
-```
+1. Extract the OMNeT++ archive to a folder whose path has no spaces, for example `C:\omnetpp-6.3.0`.
+2. In that folder, double-click `mingwenv.cmd`. A shell window opens.
+3. In the shell, configure and build OMNeT++:
 
-Both `-DINET_IMPORT` and the OMNeT++ include path are required. Exit code 0 is the pass.
+   ```bash
+   ./configure
+   make -j16
+   ```
+
+4. Check the build. Run the `aloha` sample:
+
+   ```bash
+   cd samples/aloha
+   ./aloha
+   ```
+
+   A simulation window opens. Close it.
+5. In the same shell, start the IDE:
+
+   ```bash
+   omnetpp
+   ```
 
 ---
 
-## 4. Run a module in a simulation
+## 2. Install INET
 
-**Try the example first.** [shdecom-simulation.zip](downloads/shdecom-simulation.zip) holds a network
-of one sink and three sensors, its `omnetpp.ini` and the generated files. Unpack it into a new folder,
-then follow steps 2 and 4 below, adding `-o sim` to the makefile command and running `./sim.exe`. It
-uses only stock INET modules. In 60 s the sensors send 59, 60 and 60 packets and the sink receives 179.
-
-For your own module:
-
-1. Create an OMNeT++ project that references `inet4.5`, and put the three files in it. The generated
-   `.ned` declares no package, so the project folder must be package-less too.
-2. Generate the makefile and build in release mode:
+1. When the IDE asks for a workspace, choose a new folder without spaces, for example `C:\wsn`.
+2. If the IDE offers to install INET, clear that option. It may install a different version.
+3. In the OMNeT++ shell, extract INET into the workspace. Use the shell, not Windows' built-in
+   extractor:
 
    ```bash
-   opp_makemake -f --deep -O out -KINET4_5_PROJ=<path to inet4.5> -DINET_IMPORT \
-     -I. '-I$(INET4_5_PROJ)/src' '-L$(INET4_5_PROJ)/src' '-lINET$(D)'
-   make MODE=release
+   cd /c/wsn
+   tar xvfz /c/Users/<your name>/Downloads/inet-4.5.4-src.tgz
    ```
 
-   Run `opp_makemake` again whenever a file is added, removed or renamed.
-3. Point the nodes at the module in `omnetpp.ini`.
+   A folder named `inet4.5` appears.
+4. Install the Python packages that INET asks for:
+
+   ```bash
+   cd inet4.5
+   pip install -r python/requirements.txt
+   ```
+
+5. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `C:\wsn`
+   as the root folder, leave **Copy projects into workspace** unchecked, and click **Finish**. A project
+   named `inet` appears.
+6. Right-click `inet`, choose **Build Configurations > Set Active > release**.
+7. Press **Ctrl+B**. The first build takes a long time. It is finished when the console ends without
+   errors.
+
+---
+
+## 3. Run your first simulation
+
+The example is one sink and three sensors, running a module generated from the public example project.
+
+1. Unzip `shdecom-simulation.zip` into `C:\wsn`. A folder named `sensorapp` appears.
+2. Choose **File > Import > General > Existing Projects into Workspace**, select `C:\wsn`, leave
+   **Copy projects into workspace** unchecked, and click **Finish**.
+3. Right-click `sensorapp`, choose **Build Configurations > Set Active > release**.
+4. Right-click `sensorapp` and choose **Build Project**.
+5. Right-click `omnetpp.ini` and choose **Run As > OMNeT++ Simulation**.
+6. In the simulation window, press **Run** and wait for the simulation to reach its 60-second limit.
+7. Open `sensorapp/results/General-#0.sca` and search for `packetReceived:count`. The sink shows **179**.
+   The three sensors' `packetSent:count` values are 59, 60 and 60.
+
+---
+
+## 4. Use your own model
+
+1. In the [tool](https://komenpetch.github.io/wsn-codegen/), load your Rodin project and press
+   **Generate**. You get `EbWsn.h`, `EbWsn.cc` and `EbWsn.ned`.
+2. In the IDE, choose **File > New > OMNeT++ Project** and create an empty project.
+3. Right-click it, choose **Properties > Project References**, and check `inet`.
+4. Copy the three files into the project. The generated `.ned` declares no package, so keep the files
+   in the project's top folder and remove any `package.ned` there.
+5. Add a network and an `omnetpp.ini`. The example's `SensorNetwork.ned` and `omnetpp.ini` are a
+   starting point.
+6. Point the nodes at the module in `omnetpp.ini`.
 
    An **application** module (structures 1 and 2):
 
@@ -106,38 +129,67 @@ For your own module:
    *.sensor*.generic.typename = "EbWsnNetworkLayer"
    *.sink.generic.np.sinkAddress    = "sink"
    *.sensor*.generic.np.sinkAddress = "sink"
-   **.wlan[*].typename       = "WirelessInterface"
-   **.wlan[*].radio.typename = "ApskScalarRadio"
    ```
 
-   The case-study measurements also used the `Smac` MAC, which is not part of the repository. Use any
-   MAC your INET build has.
-4. Run from the CLANG64 shell, with `libINET.dll` on the `PATH`:
-
-   ```bash
-   export PATH="<inet4.5>/src:$PATH"
-   ./<project>.exe -u Cmdenv -c <Config> -n ".;<inet4.5>/src" --sim-time-limit=60s
-   ```
-
-For headless runs, disable the OSG visualizer (`*.visualizer.osgVisualizer.typename = ""`).
+7. Set the release configuration, build and run as in section 3.
 
 ---
 
-## 5. If something does not work
+## If something fails
 
-| Symptom | Likely cause |
+| What you see | What to do |
 |---|---|
-| `Class "EbWsn" not found` | the simulation was launched from another project's executable; build and run the project that holds the generated files |
-| exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`: use the CLANG64 shell, run `source setenv`, and put `<inet4.5>/src` on `PATH` |
-| `make` asks for a source file that is gone | the makefile bakes in its source list; regenerate it |
-| a debug build fails at run time on a missing MAC | a debug INET library may not contain the MAC the run names; build in release mode |
-| an action from the model is missing | the model may spell relational override with a printable glyph rather than Rodin's U+E103; see [How it works](how-it-works.md#2-input-the-rodin-project) |
-| `// UNTRANSLATED` in the output | no rule covers that clause. The event returns `false` so it cannot report a transition that did not happen |
+| `./configure` or `make` is not found | you are not in the OMNeT++ shell; open `mingwenv.cmd` |
+| errors from paths while building | move OMNeT++ or the workspace to a path without spaces |
+| the example does not import, or shows a missing project | check that the INET project is named `inet`; if not, set it under **Properties > Project References** |
+| `Class "EbWsn" not found` | you ran another project; build and run the project that holds the generated files |
+| exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; build INET in release mode |
+| `make` asks for a source file that is gone | choose **Project > Clean**, then build again |
+| a run fails on a missing MAC or module in a debug build | build and run the release configuration |
 | the module runs but sends nothing | you generated with `--v1`, which sends nothing by design |
-| a multi-hop run behaves like one hop | read `attr configname` and the per-module `sensitivity` in the `.sca`; a radio setting that does not move with the network turns the field into a full mesh |
-| the pasted test code is not running | a forgotten paste is silent: no result scalars appear and the event count differs from the case study's. Check that `mintRoute`, `aodv` or `dsr` is set and that every paste step was applied |
+| `// UNTRANSLATED` in the output | no rule covers that clause; the event returns `false` |
 
-To report a problem, open an issue in the
-[repository](https://github.com/komenpetch/wsn-codegen/issues). Name the structure you generated, say
-whether the three files compile, and give the `attr configname` line and the event number the run ended
-at.
+For anything else, open an issue in the
+[repository](https://github.com/komenpetch/wsn-codegen/issues) with the error text and the
+`attr configname` line from the `.sca` file.
+
+---
+
+## Optional: the command line
+
+**Generate without the browser** (Node.js 20 or later):
+
+```bash
+git clone https://github.com/komenpetch/wsn-codegen
+cd wsn-codegen
+npm install
+npm run generate -- tests/fixtures/shdecom out
+```
+
+**Check that a module compiles**, without linking:
+
+```bash
+CLANG="<omnetpp>/tools/win32.x86_64/clang64/bin/clang++.exe"
+for cc in out/*.cc; do
+  "$CLANG" -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
+    -I "<inet>/src" -I "<omnetpp>/include" "$cc"
+done
+```
+
+**Build and run without the IDE**, from the project folder in the OMNeT++ shell:
+
+```bash
+opp_makemake -f --deep -O out -o sim -KINET4_5_PROJ=<inet> -DINET_IMPORT \
+  -I. '-I$(INET4_5_PROJ)/src' '-L$(INET4_5_PROJ)/src' '-lINET$(D)'
+make MODE=release
+export PATH="<inet>/src:$PATH"
+./sim.exe -u Cmdenv -n ".;<inet>/src"
+```
+
+Modules must be built with the compiler that OMNeT++ ships. INET's libraries are built against its C++
+library, so a separately installed GCC cannot link against them.
+
+## Next
+
+- [Usage](usage.md): the tool's options
+- [Case studies](case-studies/index.md): the protocol modules and their results

@@ -120,6 +120,11 @@ describe("documentation site, built from the real docs/", () => {
     expect(html).not.toContain("{{version}}");
   });
 
+  it("adds a copy button to code blocks", () => {
+    const html = readFileSync(join(out, "installation.html"), "utf8");
+    expect(html).toContain('b.className = "copy"');
+  });
+
   it("renders tables and code, the two things these pages are mostly made of", () => {
     const html = readFileSync(join(out, "how-it-works.html"), "utf8");
     expect(html).toContain("<table>");
@@ -157,7 +162,8 @@ describe("documentation site, built from the real docs/", () => {
     for (const d of DOWNLOADS.slice(1, 3))
       expect(await names(d), d).toEqual(["EbWsn.cc", "EbWsn.h", "EbWsn.ned"]);
     expect(await names("downloads/shdecom-simulation.zip")).toEqual(
-      ["EbWsn.cc", "EbWsn.h", "EbWsn.ned", "SensorNetwork.ned", "omnetpp.ini"]);
+      [".cproject", ".oppbuildspec", ".project", "EbWsn.cc", "EbWsn.h", "EbWsn.ned", "SensorNetwork.ned", "omnetpp.ini"]
+        .map((n) => "sensorapp/" + n).sort());
   });
 
   it("links the example project from the home page but not from the tool", () => {
