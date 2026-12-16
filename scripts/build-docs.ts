@@ -56,14 +56,14 @@ export const PUBLISHED: readonly string[] = [
 /**
  * Files the build MAKES instead of copying, so they cannot go stale: the repository's own
  * application-layer fixture as a project zip, and what the generator emits from it. A page
- * links to them as `downloads/<name>`. They derive only from tests/fixtures/shdecom, which is
+ * links to them as `downloads/<name>`. They derive only from tests/fixtures/example, which is
  * public; nothing derived from the advisor's models is built here.
  */
 export const DOWNLOADS: readonly string[] = [
-  "downloads/shdecom-project.zip",
-  "downloads/shdecom-generated-structure2.zip",
-  "downloads/shdecom-generated-structure3.zip",
-  "downloads/shdecom-simulation.zip",
+  "downloads/example-project.zip",
+  "downloads/example-generated-structure2.zip",
+  "downloads/example-generated-structure3.zip",
+  "downloads/example-simulation.zip",
 ];
 
 const FIXED_DATE = new Date("2026-01-01T00:00:00Z");
@@ -76,7 +76,7 @@ async function zipOf(files: { path: string; content: string }[]): Promise<Buffer
 
 /** Write the downloads; returns what was written. Skips quietly when the fixture is absent. */
 async function makeDownloads(repoRoot: string, out: string): Promise<string[]> {
-  const fixture = join(repoRoot, "tests", "fixtures", "shdecom");
+  const fixture = join(repoRoot, "tests", "fixtures", "example");
   if (!existsSync(fixture)) return [];
   const project = loadProject(fixture);
   const dest = (name: string) => join(out, name);
@@ -86,7 +86,7 @@ async function makeDownloads(repoRoot: string, out: string): Promise<string[]> {
     writeFileSync(dest(name), await zipOf(files));
     written.push(dest(name));
   };
-  await put(DOWNLOADS[0], project.map((f) => ({ path: `shdecom/${f.name}`, content: f.xml })));
+  await put(DOWNLOADS[0], project.map((f) => ({ path: `example/${f.name}`, content: f.xml })));
   await put(DOWNLOADS[1], generateMerged(project, undefined, 2));
   await put(DOWNLOADS[2], generateMerged(project, undefined, 3));
   // The runnable example: its network and configuration, with the files generated from the same fixture.

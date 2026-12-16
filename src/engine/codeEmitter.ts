@@ -318,7 +318,7 @@ function contextBlock(contexts: RawContext[]): string {
   }
 
   // Fall back for anything a partial context leaves undefined, so the emitted
-  // code still compiles (the shdecom fixture ships only the TYPE context).
+  // code still compiles (the example fixture ships only the TYPE context).
   const fallbackFixed: [string, string][] = [
     ["DATA", "inline const int DATA = 0;  // no partition axiom found — default tag"],
     ["CONTROL", "inline std::set<int> CONTROL = {1};  // no partition axiom found — default tag"],

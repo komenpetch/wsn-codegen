@@ -41,7 +41,7 @@ const collidingMachine = (): EncodedMachine => ({
 });
 
 const load = (n: string) =>
-  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/shdecom/${n}.bum`, "utf8") });
+  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/example/${n}.bum`, "utf8") });
 const gen = (target: string, files: string[], name: string) =>
   emit(resolveEncodings(flatten(parseModel(files.map(load)), target)), name);
 

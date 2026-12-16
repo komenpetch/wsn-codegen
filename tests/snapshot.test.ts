@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { generate } from "../src/engine/pipeline";
 
 const load = (n: string) =>
-  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/shdecom/${n}.bum`, "utf8") });
+  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/example/${n}.bum`, "utf8") });
 
 // ⚠ The structure is passed EXPLICITLY, not left to the default.
 //

@@ -157,21 +157,21 @@ describe("documentation site, built from the real docs/", () => {
     const names = async (d: string) =>
       Object.entries((await JSZip.loadAsync(readFileSync(join(out, d)))).files)
         .filter(([, f]) => !f.dir).map(([n]) => n).sort();
-    expect(await names("downloads/shdecom-project.zip")).toEqual(
-      ["shdecom/cM2.buc", "shdecom/pM1.bum", "shdecom/pM3.bum", "shdecom/uM2.bum"]);
+    expect(await names("downloads/example-project.zip")).toEqual(
+      ["example/cM2.buc", "example/pM1.bum", "example/pM3.bum", "example/uM2.bum"]);
     for (const d of DOWNLOADS.slice(1, 3))
       expect(await names(d), d).toEqual(["EbWsn.cc", "EbWsn.h", "EbWsn.ned"]);
-    expect(await names("downloads/shdecom-simulation.zip")).toEqual(
+    expect(await names("downloads/example-simulation.zip")).toEqual(
       [".cproject", ".oppbuildspec", ".project", "EbWsn.cc", "EbWsn.h", "EbWsn.ned", "SensorNetwork.ned", "omnetpp.ini"]
         .map((n) => "sensorapp/" + n).sort());
   });
 
   it("links the example project from the home page but not from the tool", () => {
     const home = readFileSync(join(out, "index.html"), "utf8");
-    expect(home).toContain('href="downloads/shdecom-project.zip"');
+    expect(home).toContain('href="downloads/example-project.zip"');
     expect(home).not.toContain("Four emitted structures");
     const app = readFileSync(join(__dirname, "..", "src", "App.tsx"), "utf8");
-    expect(app).not.toContain("shdecom-project.zip");
+    expect(app).not.toContain("example-project.zip");
   });
 
   it("gives the four case-study pages the same sections in the same order", () => {

@@ -22,7 +22,7 @@ Set three variables for your machine. The compiler must be the **clang that ship
 
 ```bash
 # 1. Generate a module (any structure; --v2 is the default)
-npm run generate -- tests/fixtures/shdecom out
+npm run generate -- tests/fixtures/example out
 
 # 2. Syntax-check each generated .cc (exit 0 = pass)
 for cc in out/*.cc; do
@@ -41,7 +41,7 @@ fixture headers, `eb_helpers.h` and `eb_context.h`, which `npm run generate` cop
 ## Other structures
 
 ```bash
-npm run generate -- tests/fixtures/shdecom out-v3 --v3   # network protocol module
+npm run generate -- tests/fixtures/example out-v3 --v3   # network protocol module
 ```
 
 Structure 4 and the routing options (`--v4 --routing aodv|dsr`) need a project whose contexts

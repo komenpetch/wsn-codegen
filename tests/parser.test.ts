@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { parseModel } from "../src/engine/parser";
 
-const pm3 = readFileSync("tests/fixtures/shdecom/pM3.bum", "utf8");
-const cm2 = readFileSync("tests/fixtures/shdecom/cM2.buc", "utf8");
+const pm3 = readFileSync("tests/fixtures/example/pM3.bum", "utf8");
+const cm2 = readFileSync("tests/fixtures/example/cM2.buc", "utf8");
 
 describe("parser", () => {
   it("extracts machine name, refines target, and variables", () => {

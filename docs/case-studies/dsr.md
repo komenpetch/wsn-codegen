@@ -11,10 +11,6 @@ comes from **DSR-UU**, the Uppsala implementation of the DSR draft (the `dsr-uu`
 `inetmanet-4.x` fork with its OMNeT++ wrapper), which is also the **baseline**. It is written
 independently of this project.
 
-**Rebuilt on 2026-11-28.** An earlier version of this case study took its logic from the Final
-Report's printed fragment of MiXiM's `DSRRoute` and compared it with a baseline written for this
-project from the same fragment. Both are withdrawn; the figures below replace them.
-
 ## Input
 
 The same pattern project as the MintRoute case study (not published; see
@@ -64,9 +60,9 @@ Differences from DSR-UU, all recorded:
 
 Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
 
-Generate and paste as above, then build and run the simulation harness (not part of this
-repository) with `build.sh` and `CONFIG=<name> run.sh`. The NED parameter `dsr` switches the test code and `failAt` the
-node-failure switch.
+The test code is pasted into the generated module. The NED parameter `dsr` switches it on and
+`failAt` switches the node failure. The simulation setup behind these results (network, configuration, build scripts and checkers) is
+not published, so what follows describes it and are not a recipe to repeat it.
 
 - **Discovery only.** No data, no route error, no route maintenance.
 - **Failure is a node dead before discovery**, from 1 s, so it forwards nothing and appears in no
@@ -193,10 +189,3 @@ The three versions of DSR-UU, measured the same way:
 - **No data and no maintenance.** The discovery is checked; the use of the cached path is not.
 - **No mobility.** The moving patient node in the Final Report's monitoring scenario exists only in
   the simulation environment, and DSR's answer to it (route maintenance) needs data.
-
-## Files
-
-The `v4_dsr` harness (not part of this repository): `omnetpp.ini` with each configuration and its
-expected result; the field; `build.sh`, `run.sh`; `route.mjs`, `tree_svg.mjs`; `invariants.sh`,
-`type_check_b3.sh`, `leak_check.sh`. The earlier version's baseline (`DSRRoute`, `CTL6`) and its
-scripts are kept there as a record.

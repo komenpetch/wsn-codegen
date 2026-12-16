@@ -77,7 +77,7 @@ That rendering is a cache and can be stale.
 application-layer chain. Structure 3 needs the CommPattern state the bundled extension builds on
 (`createdPkts`, `pktFwdr`, `pktData`, `ndBuff` and `sentUp`); a project without it is refused
 with a message that points to structure 2. Structure 4 also needs the project's contexts to
-declare a split of the control packet type. The `tests/fixtures/shdecom` fixture generates
+declare a split of the control packet type. The `tests/fixtures/example` fixture generates
 structures 1 to 3 and is refused by structure 4 for that reason.
 
 ---
@@ -303,6 +303,6 @@ built, so they match the current generator.
 
 | File | What it is |
 |---|---|
-| [shdecom-project.zip](downloads/shdecom-project.zip) | the input: three machines (`pM1`, `uM2`, `pM3`) and one context, as Rodin writes them |
-| [shdecom-generated-structure2.zip](downloads/shdecom-generated-structure2.zip) | `EbWsn.h`, `EbWsn.cc`, `EbWsn.ned` from `--v2` |
-| [shdecom-generated-structure3.zip](downloads/shdecom-generated-structure3.zip) | the same three files from `--v3`, the network-layer module |
+| [example-project.zip](downloads/example-project.zip) | the input: three machines (`pM1`, `uM2`, `pM3`) and one context, as Rodin writes them |
+| [example-generated-structure2.zip](downloads/example-generated-structure2.zip) | `EbWsn.h`, `EbWsn.cc`, `EbWsn.ned` from `--v2` |
+| [example-generated-structure3.zip](downloads/example-generated-structure3.zip) | the same three files from `--v3`, the network-layer module |

@@ -8,7 +8,7 @@
 // flooding scheduler and the medium binding. Nothing selects that — the model
 // does (see engine/netPipeline.ts).
 //
-//   npm run generate                              # tests/fixtures/shdecom → out/
+//   npm run generate                              # tests/fixtures/example → out/
 //   npm run generate -- <dir|project> <outDir>
 //   npm run generate -- MintRoute out-m4 --machine M4
 //   npm run generate -- AppLayer out-v3 --v3          # + the bundled pattern extension
@@ -111,7 +111,7 @@ const positional = argv.filter((a, i) =>
   !/^--v[12345]$/.test(a) && a !== "--drain" && a !== "--no-drain" && a !== "--no-logic"
   && !named.has(a) && !valueAt.has(i));
 
-const input = positional[0] ?? "tests/fixtures/shdecom";
+const input = positional[0] ?? "tests/fixtures/example";
 const outDir = positional[1] ?? "out";
 
 

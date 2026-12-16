@@ -5,7 +5,7 @@ import {
 } from "../src/engine/pipeline";
 
 const load = (n: string) =>
-  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/shdecom/${n}.bum`, "utf8") });
+  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/example/${n}.bum`, "utf8") });
 const all = () => [load("pM1"), load("uM2"), load("pM3")];
 
 describe("pipeline.generate (single target)", () => {

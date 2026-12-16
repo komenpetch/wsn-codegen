@@ -59,7 +59,7 @@ npm run generate -- <inputDir> <outDir>
 and `EbWsn.ned`. For example, with the fixture shipped in the repository:
 
 ```bash
-npm run generate -- tests/fixtures/shdecom ./out
+npm run generate -- tests/fixtures/example ./out
 ```
 
 ### Selecting the emitted structure

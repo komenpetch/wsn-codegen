@@ -19,7 +19,7 @@ You need Windows 11 and these three downloads:
 |---|---|
 | OMNeT++ **6.3.0**, the Windows archive | [omnetpp.org](https://omnetpp.org/download/old) |
 | INET **4.5.4** source (`inet-4.5.4-src.tgz`, about 21 MB) | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
-| The example project | [shdecom-simulation.zip](downloads/shdecom-simulation.zip) |
+| The example project | [example-simulation.zip](downloads/example-simulation.zip) |
 
 Other operating systems were not tried.
 
@@ -74,7 +74,7 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
    as the root folder and press **Refresh** if no project is listed. Leave **Copy projects into
    workspace** unchecked and click **Finish**. A project named `inet4.5` appears.
 5. Right-click `inet4.5`, choose **Build Configurations > Set Active > release**. The default is debug.
-6. Press **Ctrl+B**. The first build took about 40 minutes on the author's laptop. It is finished when
+6. Press **Ctrl+B**. The first build took about 40 minutes on a laptop. It is finished when
    the console ends without errors and `inet4.5/src` holds `libINET.dll`.
 
 ---
@@ -83,7 +83,7 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
 
 The example is one sink and three sensors, running a module generated from the public example project.
 
-1. Unzip `shdecom-simulation.zip` into `C:\wsn`. A folder named `sensorapp` appears.
+1. Unzip `example-simulation.zip` into `C:\wsn`. A folder named `sensorapp` appears.
 2. Choose **File > Import > General > Existing Projects into Workspace**, select `C:\wsn`, leave
    **Copy projects into workspace** unchecked, and click **Finish**.
 3. Right-click `sensorapp`, choose **Build Configurations > Set Active > release**.
@@ -162,7 +162,7 @@ For anything else, open an issue in the
 git clone https://github.com/komenpetch/wsn-codegen
 cd wsn-codegen
 npm install
-npm run generate -- tests/fixtures/shdecom out
+npm run generate -- tests/fixtures/example out
 ```
 
 **Check that a module compiles**, without linking:

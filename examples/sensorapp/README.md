@@ -1,12 +1,12 @@
 # Example simulation: one sink, three sensors
 
 A small network that runs the module generated from the repository's public example project
-(`tests/fixtures/shdecom`), on stock INET modules.
+(`tests/fixtures/example`), on stock INET modules.
 
 1. Generate the three files into this folder, from the repository root:
 
    ```bash
-   npm run generate -- tests/fixtures/shdecom examples/sensorapp
+   npm run generate -- tests/fixtures/example examples/sensorapp
    ```
 
 2. Build and run it from the OMNeT++ CLANG64 shell, with INET built as described in the

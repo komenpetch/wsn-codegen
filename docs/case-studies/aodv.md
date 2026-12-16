@@ -46,10 +46,10 @@ arrival, before any of that model state is touched.
 
 Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
 
-Generate and paste as above, then build and run the simulation harness (not part of this
-repository) with `build.sh` and `CONFIG=<name> run.sh`. Three NED parameters switch the test code: `aodv`
-(the protocol), `useHelloMessages` (HELLO and the lost-link rule) and `failAt` (the node-failure
-switch).
+The test code is pasted into the generated module. Three NED parameters switch it: `aodv` (the
+protocol), `useHelloMessages` (HELLO and the lost-link rule) and `failAt` (the node-failure switch).
+The simulation setup behind these results (network, configuration, build scripts and checkers) is
+not published, so what follows describes it and are not a recipe to repeat it.
 
 Scope decisions behind the configurations:
 
@@ -223,10 +223,3 @@ tested scenarios, and says nothing about complexity.
   SMAC's RTS, CTS and acknowledgement exchange.
 - **The field.** `FailSensor6` cannot recover on this field because sensor6 is the sink's only
   neighbour.
-
-## Files
-
-The `v4_aodv` harness (not part of this repository): `omnetpp.ini` with each configuration, its
-prediction and its result; the field; `build.sh`, `run.sh`; `route.mjs`, `fail.mjs`,
-`tree_svg.mjs`; `invariants.sh`, `type_check.sh`, `leak_check.sh`; the baseline classes
-(`BaselineAodv.*`) and `derive_baseline_net.mjs`; `similarity_aodv.mjs`.

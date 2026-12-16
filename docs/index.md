@@ -6,7 +6,7 @@ nothing is uploaded.
 
 WSN-CodeGen is available now, {{version}}.
 
-<p class="buttons"><a href="https://komenpetch.github.io/wsn-codegen/">Open the tool</a> <a href="downloads/shdecom-project.zip">Download the example project</a></p>
+<p class="buttons"><a href="https://komenpetch.github.io/wsn-codegen/">Open the tool</a> <a href="downloads/example-project.zip">Download the example project</a></p>
 
 ## Highlights
 
@@ -19,9 +19,9 @@ WSN-CodeGen is available now, {{version}}.
 - **Nothing is dropped silently.** A clause no rule matches is emitted as a `// UNTRANSLATED` comment,
   and its event refuses to fire. Every published result is also checked by running the module.
 
-| Framework | Class architecture | Route tree |
-|---|---|---|
-| [![Overview: an Event-B model is parsed and flattened, mapped by rules and generated as three files](assets/paper-overview.png)](assets/paper-overview.png) | [![Class architecture: interface, base, pattern and specific classes in four groups](assets/class-architecture.png)](assets/class-architecture.png) | [![A route tree on the nine-node field: each sensor's arrow points to its parent](assets/mintroute-tree.svg)](assets/mintroute-tree.svg) |
+| Framework | Route tree |
+|---|---|
+| [![Overview: an Event-B model is parsed and flattened, mapped by rules and generated as three files](assets/paper-overview.png)](assets/paper-overview.png) | [![A route tree on the nine-node field: each sensor's arrow points to its parent](assets/mintroute-tree.svg)](assets/mintroute-tree.svg) |
 
 *Click a figure to open it. The framework figure is from the paper, which counts 38 rules; the catalog has
 39 since `PActivate` was added.*

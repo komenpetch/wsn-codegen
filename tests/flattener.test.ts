@@ -5,7 +5,7 @@ import { flatten } from "../src/engine/flattener";
 import type { RawModel } from "../src/engine/types";
 
 const load = (n: string) =>
-  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/shdecom/${n}.bum`, "utf8") });
+  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/example/${n}.bum`, "utf8") });
 
 describe("flattener", () => {
   it("returns the target machine's own events when it is the base (pM1)", () => {

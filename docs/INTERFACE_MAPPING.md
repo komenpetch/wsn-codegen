@@ -1,16 +1,16 @@
 # Machine-Only Event-B → C++ Mapping (per Interface)
 
 **Automatic Code Generation Framework from Event-B Models for WSNs**
-**Komen Nitchaphon — 6630613042**
+**Komen Nitchaphon**
 **Date:** 2026-06-29 · **Version:** 1.0
 
-**Machine-only** extraction from the full per-interface mapping tables (not published separately):
+**Machine-only** extraction of the per-interface mapping:
 the six interfaces' **machine** parts — state variables (from the machine invariants) and
 events (guards/actions) → C++. The **context** part (carrier sets / constants / axioms →
 C++ types) has been removed; this file is the input for inducing the translation rules in
 the next step.
 
-Source = raw Rodin XML `Ex_WSN_Pattern/WSN_Pattern_shDecom6_2/I*.bum`. Pure typing guards
+Source = the raw Rodin XML of the interface machines. Pure typing guards
 (`pkt ∈ PKT`, `x ∈ ℤ`, `sf ∈ BOOL`) are omitted. Context-provided names — `Node`, `PktId`,
 `Data` (`= int`), `PktType`, and the constants `ND`, `Dests`, `type`, `initialSrcAddr`,
 `finalDestAddr` — are **referenced but defined elsewhere** (the context mapping), since this

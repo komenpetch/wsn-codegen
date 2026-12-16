@@ -6,7 +6,7 @@ import { resolveEncodings } from "../src/engine/encodingResolver";
 import { translateEvent, isTypingPredicate } from "../src/engine/ruleEngine";
 
 const load = (n: string) =>
-  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/shdecom/${n}.bum`, "utf8") });
+  ({ name: `${n}.bum`, xml: readFileSync(`tests/fixtures/example/${n}.bum`, "utf8") });
 
 describe("translateEvent", () => {
   const enc = resolveEncodings(flatten(parseModel([load("pM1")]), "pM1"));

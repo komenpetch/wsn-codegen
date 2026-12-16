@@ -1,7 +1,7 @@
 # Translation Rules — Induced from the WSN Pattern Machine Mapping
 
 **Automatic Code Generation Framework from Event-B Models for WSNs**
-**Komen Nitchaphon — 6630613042**
+**Komen Nitchaphon**
 **Date:** 2026-06-30 · **Version:** 1.0
 
 This catalog is **induced bottom-up** from the machine-only Event-B → C++ mapping of the six
@@ -10,12 +10,6 @@ Every distinct guard/action shape observed across the interfaces is abstracted i
 each with a first-principles justification and the **evidence** (which events exercise it).
 Rules are grouped by the **C++ container** the variable uses, because the C++ form of an
 operator depends on its storage form (chosen by the encoding rules in Part I).
-
-> **Relationship to the prior catalog.** The project's earlier `translation_rules.md` /
-> `translation_rules_examples.md` (the R1–R20 + A1–A5 set) was authored top-down. *This*
-> catalog is derived purely from the advisor's source pattern, with its own prefix scheme
-> (`ENC / SET / FN / PS / MS / ST / CMP`) and self-contained justifications. The two can be
-> cross-referenced later; this one is the empirically-grounded version.
 
 **Notation.** `A,B` element types (all `int` after **ENC1**); `S` a plain set; `f` a
 function; `R` a relation (pair-set); `M` a map-of-sets; `k` a key; `x,y,v` values; `s,V`

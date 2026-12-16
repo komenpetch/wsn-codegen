@@ -50,11 +50,9 @@ and reverted.
 
 Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
 
-1. Generate the module as above and paste the test code into it. Every pasted line is marked
-   `[MintRoute test code]`, and the NED parameter `mintRoute` switches it on.
-2. Build the simulation harness (not part of this repository) with `build.sh`, then run one
-   configuration with `CONFIG=<name> run.sh`. The scripts assume the OMNeT++ and INET layout of
-   the author's machine.
+The test code is pasted into the generated module; every pasted line is marked `[MintRoute test code]`,
+and the NED parameter `mintRoute` switches it on. The simulation setup behind these results (network, configuration, build scripts and checkers) is
+not published, so what follows describes it and are not a recipe to repeat it.
 
 Settings: the sink is outside the set of destinations, so it originates; only the sink beacons
 (the sensors' beacon interval is 0), as in `MintRoute.cc`. Every node route-floods every 20 s.
@@ -236,11 +234,3 @@ about the complexity target.
   tree. A given configuration and seed always gives the same tree.
 - **No data.** Routes and the tree are built and checked; no data packet is sent, so the unicast
   branch of the transmit is compiled and read but never run.
-
-## Files
-
-The `v4_mintroute` harness (not part of this repository): `omnetpp.ini` with every
-configuration, its prediction and its result; the field; `build.sh`, `run.sh`, `loop.sh`;
-`tree.mjs` (the tree checker), `compare.mjs` (baseline beside generated), `invariants.sh`,
-`type_check.sh`, `leak_check.sh`; the hand-written class (`MintRoute.{h,cc,ned}`,
-`MintRouteTable.h`, `MintRoutePkt.h`); and `BaselineMintRoute` for the run with data.

@@ -9,11 +9,11 @@ module generated from an Event-B model do what INET's hand-written `SensorApp` d
 `pM3`), 14 events, 101 clauses, 36.2 kB of Rodin XML. It holds the CommPattern: sensing,
 packet creation, the neighbour and destination buffers, and the `send_down` / `send_up` pair.
 
-The repository ships an earlier copy of this chain, `tests/fixtures/shdecom`, which generates
+The repository ships an earlier copy of this chain, `tests/fixtures/example`, which generates
 structures 1 to 3 (not 4). It is available here as a download:
-[shdecom-project.zip](../downloads/shdecom-project.zip). Its output is
-[structure 2](../downloads/shdecom-generated-structure2.zip) (this case study) and
-[structure 3](../downloads/shdecom-generated-structure3.zip). The figures below were measured on the
+[example-project.zip](../downloads/example-project.zip). Its output is
+[structure 2](../downloads/example-generated-structure2.zip) (this case study) and
+[structure 3](../downloads/example-generated-structure3.zip). The figures below were measured on the
 advisor's working copy (`C0_project`, 36.2 kB); the shipped fixture is an earlier copy and
 generates 597 lines at structure 2, with no untranslated clause.
 
@@ -34,7 +34,7 @@ path produces the traffic.
 Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
 
 ```bash
-npm run generate -- tests/fixtures/shdecom out        # structure 2, the default
+npm run generate -- tests/fixtures/example out        # structure 2, the default
 ```
 
 Put the three files in an OMNeT++ project that references INET 4.5 and point the node's
@@ -44,7 +44,10 @@ application at the class:
 *.sensor[*].app[0].typename = "EbWsn"
 ```
 
-The harness is one sink and three sensors within about 130 m of each other, on INET's ApSK
+To run the generated module yourself, use the [example simulation](../downloads/example-simulation.zip)
+(see [Installation](../installation.md#3-run-your-first-simulation)); it uses stock INET parts, so its
+counts differ from the ones below. The figures below were measured on one sink and three sensors within
+about 130 m of each other, on INET's ApSK
 radio, SMAC and WiseRoute, for 60 simulated seconds. The node wiring is `MyWSN`'s own, with
 only the application's type name changed. That keeps the comparison to the module and nothing
 else.

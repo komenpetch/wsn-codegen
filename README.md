@@ -54,10 +54,10 @@ Run the web app locally:
 npm run dev          # open http://localhost:5173/wsn-codegen/  (note the base path)
 ```
 
-Or use the command line. The repository ships one small public project, `tests/fixtures/shdecom`:
+Or use the command line. The repository ships one small public project, `tests/fixtures/example`:
 
 ```bash
-npm run generate -- tests/fixtures/shdecom out
+npm run generate -- tests/fixtures/example out
 ```
 
 This writes `EbWsn.h`, `EbWsn.cc` and `EbWsn.ned` into `out/`.

@@ -57,7 +57,7 @@ To reach the project, open an issue in the
 - **Source:** <https://github.com/komenpetch/wsn-codegen>, MIT licence, except the stored protocol logic (LGPL and GPL, see
   [How it works](how-it-works.md#7-translated-and-stored)): the engine, the bundled
   pattern extension, the tests and one application-layer example project
-- **Example project and its generated files:** on the [home page](index.md#try-it), built from
+- **Example project and its generated files:** on the [documentation page](documentation.md), built from
   the repository's own fixture each time the site is built
 - **Rule catalog:** [Translation rules](TRANSLATION_RULES.md), all 39 rules, with the Event-B
   shape, the C++ produced, the storage form assumed, and the pattern events that evidence each
@@ -77,7 +77,7 @@ repeat a protocol run from the start.
 ## How to cite
 
 Cite the paper that describes the tool: K. Nitchaphon, *WSN-CodeGen: An Automatic Code
-Generation Framework from Event-B Models for Wireless Sensor Networks* (in preparation). Until
+Generation Framework from Event-B Models for Wireless Sensor Networks* (submitted). Until
 it is published, cite the repository URL together with the commit hash of the version used. The
 footer of every page names the commit the site was built from. The paper's accuracy figures were
 measured with the generator at commit `7ca40c2`; the
