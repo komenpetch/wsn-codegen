@@ -22,9 +22,9 @@ carries DSR-UU's names: the timer's target `dsr_rreq_route_discovery`, the trans
 npm run generate -- <pattern project> out --v4 --routing dsr
 ```
 
-## Generated and pasted
+## Translated and stored
 
-| Generated | Pasted (`[DSR test code]`, switched by `dsr = true`), ported from DSR-UU |
+| Translated | Protocol logic ported from DSR-UU (`[DSR logic]`, switched by `dsr`) |
 |---|---|
 | `RreqPkt`, `RrepPkt` and `RrerPkt` packet classes | `DSRPkt`, one packet class carrying DSR's options: the request record, the source route and the reply |
 | the RREQ flood, with duplicate suppression, and the RREQ path under DSR-UU's names | searches and their retry timers, the request table, request reception: drops, the record, the reply at the destination |
@@ -59,9 +59,9 @@ Differences from DSR-UU, all recorded:
 
 Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
 
-The test code is pasted into the generated module. The NED parameter `dsr` switches it on and
-`failAt` switches the node failure. The simulation setup behind these results (network, configuration, build scripts and checkers) is
-not published, so what follows describes it and are not a recipe to repeat it.
+The tool adds the protocol logic to the module, and the NED parameter `dsr` switches it on. The
+node-failure switch `failAt` is measurement code, added by hand and not part of the tool. The simulation setup behind these results (network, configuration, build scripts and checkers) is
+not published, so what follows describes it and is not a recipe to repeat it.
 
 - **Discovery only.** No data, no route error, no route maintenance.
 - **Failure is a node dead before discovery**, from 1 s, so it forwards nothing and appears in no

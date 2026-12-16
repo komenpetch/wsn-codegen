@@ -9,7 +9,7 @@ A small network that runs the module generated from the repository's public exam
    npm run generate -- tests/fixtures/example examples/sensorapp
    ```
 
-2. Build and run it from the OMNeT++ CLANG64 shell, with INET built as described in the
+2. Build and run it from the OMNeT++ shell, with INET built as described in the
    [installation page](../../docs/installation.md):
 
    ```bash
@@ -17,8 +17,8 @@ A small network that runs the module generated from the repository's public exam
    opp_makemake -f --deep -O out -o sim -KINET4_5_PROJ=<path to inet4.5> -DINET_IMPORT \
      -I. '-I$(INET4_5_PROJ)/src' '-L$(INET4_5_PROJ)/src' '-lINET$(D)'
    make MODE=release
-   export PATH="<inet4.5>/src:$PATH"
-   ./sim.exe -u Cmdenv -n ".;<inet4.5>/src"
+   export PATH="<inet4.5>/src:$PATH"   # Linux: LD_LIBRARY_PATH, macOS: DYLD_LIBRARY_PATH
+   ./sim -u Cmdenv -n ".;<inet4.5>/src"
    ```
 
 **Expected result** (OMNeT++ 6.3.0, INET 4.5.4, 60 s of simulated time): the three sensors send 59,

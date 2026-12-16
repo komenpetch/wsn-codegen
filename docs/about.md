@@ -51,8 +51,6 @@ To reach the project, open an issue in the
 
 ## Availability
 
-**Published**
-
 - **Tool:** <https://komenpetch.github.io/wsn-codegen/>
 - **Source:** <https://github.com/komenpetch/wsn-codegen>, MIT licence, except the stored protocol logic (LGPL and GPL, see
   [How it works](how-it-works.md#7-translated-and-stored)): the engine, the bundled

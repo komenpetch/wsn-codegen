@@ -20,7 +20,7 @@ protocol case studies see [Case studies](case-studies/index.md).
 
 ![Figure 1 of the paper: the three steps of the framework](assets/paper-overview.png)
 
-*Figure 1 of the paper.*
+*Figure 1 of the paper, with the rule count updated to 39.*
 
 | # | Step | Engine modules | Responsibility |
 |---|---|---|---|
@@ -149,14 +149,15 @@ order, and takes the first that matches.
 See [Translation rules](TRANSLATION_RULES.md) for all 39, and [Rule map](rule-map.md) for which
 source rule implements which.
 
-> **The two numberings differ.** The catalog has 39 rules; `src/engine/rules.ts` has **27**
+> **The two numberings differ.** The catalog has 39 rules; `src/engine/rules.ts` has **31**
 > matcher entries, and their ids are not the catalog's names. One matcher can realise several
 > catalog rules (`UNION-pair` matches `R ≔ R ∪ {a ↦ b}` and dispatches on the container, so it
 > is `PS2` for a pair-set, `FN3` for a function, `MS2` for a map-of-sets), and one catalog rule
 > can need several matchers. `ENC1` to `ENC6` and `ST1` to `ST5` are not in that file at all:
 > the first six choose containers in `encodingResolver.ts`, the last five are structural and
-> applied by `codeEmitter.ts`. The network layer adds its own rule files (packet fields,
-> pair-keyed functions, two-level tables, relational image, scalar constants).
+> applied by `codeEmitter.ts`. The network layer uses the same matchers, which ask a storage
+> layer (`storage.ts`) how each variable is stored, plus further rule files for the medium,
+> pair-keyed functions, two-level tables, relational image and scalar constants.
 > [Rule map](rule-map.md) is generated from the rule source so it cannot drift.
 
 ---

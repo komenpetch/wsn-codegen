@@ -30,6 +30,8 @@ WSN-CodeGen is available now, {{version}}.
 The generated part is the common part of a WSN node: sensing, packet creation, the neighbour and
 destination buffers, the send and receive path, the packet type classes (`PPkt`) and the neighbour table
 (`PRouteTable`). The protocol-specific part (MintRoute's parent selection, AODV's route discovery, DSR's
-path handling) is hand-written test code, pasted into the generated module and marked line by line.
+path handling) is not translated from the model: the tool stores it, ported from existing
+implementations, and marks it in the module
+([Translated and stored](how-it-works.md#7-translated-and-stored)).
 
 Start with the [Documentation](documentation.md), then [Usage](usage.md).

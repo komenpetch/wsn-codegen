@@ -13,30 +13,50 @@ On this page: [Before you start](#before-you-start) · [Install OMNeT++](#1-inst
 
 ## Before you start
 
-You need Windows 11 and these three downloads:
+OMNeT++ runs on Windows, Linux and macOS. You need these three downloads:
 
 | Download | Where |
 |---|---|
-| OMNeT++ **6.3.0**, the Windows archive | [omnetpp.org](https://omnetpp.org/download/old) |
-| INET **4.5.4** source (`inet-4.5.4-src.tgz`, about 21 MB) | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
+| OMNeT++ **6.3.0**, the archive for your operating system | [omnetpp.org](https://omnetpp.org/download/old) |
+| INET **4.5.4** source (`inet-4.5.4-src.tgz`) | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
 | The example project | [example-simulation.zip](downloads/example-simulation.zip) |
 
-Other operating systems were not tried.
+The example's expected result and the problems listed below were checked on Windows. The Linux and
+macOS commands follow the usual OMNeT++ procedure and were not run for this page.
+
+Two placeholders are used below. Neither path may contain spaces.
+
+- `<omnetpp>`: the folder you extract OMNeT++ into.
+- `<workspace>`: a new folder for your IDE projects.
 
 ---
 
 ## 1. Install OMNeT++
 
-These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/installguide/ch-windows-omnetpp).
+The [OMNeT++ installation guide](https://doc.omnetpp.org/installguide/) is the full reference and
+lists what each operating system needs first. It describes the newest release, so some file names
+differ from 6.3.0.
 
-1. Extract the OMNeT++ archive to a folder whose path has no spaces, for example `C:\omnetpp-6.3.0`.
-2. In that folder, double-click `mingwenv.cmd`. A shell window opens.
-3. In the shell, configure and build OMNeT++:
+1. Extract the archive. This gives `<omnetpp>`.
+2. Open the OMNeT++ shell.
+
+   - **Windows:** double-click `mingwenv.cmd` in `<omnetpp>`.
+   - **Linux and macOS:** install the packages the guide lists, open a terminal and run:
+
+     ```bash
+     cd <omnetpp>
+     source setenv
+     ```
+
+3. Configure and build. `-j` sets how many compile jobs run at once; use your number of processor
+   cores.
 
    ```bash
    ./configure
-   make -j16
+   make -j$(nproc)
    ```
+
+   On macOS, write `make -j$(sysctl -n hw.ncpu)`.
 
 4. Check the build. Run the `aloha` sample:
 
@@ -56,26 +76,27 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
 
 ## 2. Install INET
 
-1. When the IDE asks for a workspace, choose a new folder without spaces, for example `C:\wsn`.
+1. When the IDE asks for a workspace, choose `<workspace>`.
 2. Close the **Welcome** screen. In the **First Steps** dialog, clear **Install INET Framework** and
-   click **OK**. The IDE would install a different version.
-3. In the OMNeT++ shell, extract INET into the workspace. Use the shell, not Windows' built-in
-   extractor:
+   click **OK**. The IDE may install a different version.
+3. In the OMNeT++ shell, extract INET into the workspace. On Windows, use the shell and not the
+   built-in extractor:
 
    ```bash
-   cd /c/wsn
-   tar xvfz /c/Users/<your name>/Downloads/inet-4.5.4-src.tgz
+   cd <workspace>
+   tar xvfz <download folder>/inet-4.5.4-src.tgz
    ```
 
-   A folder named `inet4.5` appears. `tar` reports about 40 `Cannot create symlink` errors and says it
-   is exiting with a failure status. These are links to pictures in the showcases; the build does not
-   need them.
-4. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `C:\wsn`
+   A folder named `inet4.5` appears. The Windows shell writes `C:\...` paths as `/c/...`, and there
+   `tar` may report `Cannot create symlink` errors and exit with a failure status. These are links
+   to pictures in the showcases; the build does not need them.
+4. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `<workspace>`
    as the root folder and press **Refresh** if no project is listed. Leave **Copy projects into
    workspace** unchecked and click **Finish**. A project named `inet4.5` appears.
 5. Right-click `inet4.5`, choose **Build Configurations > Set Active > release**. The default is debug.
-6. Press **Ctrl+B**. The first build took about 40 minutes on a laptop. It is finished when
-   the console ends without errors and `inet4.5/src` holds `libINET.dll`.
+6. Press **Ctrl+B** (**Cmd+B** on macOS). The first build takes a long time. It is finished when
+   the console ends without errors and `inet4.5/src` holds the INET library: `libINET.dll` on
+   Windows, `libINET.so` on Linux, `libINET.dylib` on macOS.
 
 ---
 
@@ -83,8 +104,8 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
 
 The example is one sink and three sensors, running a module generated from the public example project.
 
-1. Unzip `example-simulation.zip` into `C:\wsn`. A folder named `sensorapp` appears.
-2. Choose **File > Import > General > Existing Projects into Workspace**, select `C:\wsn`, leave
+1. Unzip `example-simulation.zip` into `<workspace>`. A folder named `sensorapp` appears.
+2. Choose **File > Import > General > Existing Projects into Workspace**, select `<workspace>`, leave
    **Copy projects into workspace** unchecked, and click **Finish**.
 3. Right-click `sensorapp`, choose **Build Configurations > Set Active > release**.
 4. Right-click `sensorapp` and choose **Build Project**.
@@ -137,12 +158,12 @@ The example is one sink and three sensors, running a module generated from the p
 
 | What you see | What to do |
 |---|---|
-| `./configure` or `make` is not found | you are not in the OMNeT++ shell; open `mingwenv.cmd` |
+| `./configure` or `make` is not found | you are not in the OMNeT++ shell; open it as in [section 1](#1-install-omnet), step 2 |
 | errors from paths while building | move OMNeT++ or the workspace to a path without spaces |
 | the example does not import, or shows a missing project | check that the INET project is named `inet4.5`; if not, set it under **Properties > Project References** |
 | `unable to find library -lINET_dbg` | the project is set to debug; choose **Build Configurations > Set Active > release** |
 | `Class "EbWsn" not found` | you ran another project; build and run the project that holds the generated files |
-| exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; build INET in release mode |
+| Windows: exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; build INET in release mode |
 | `make` asks for a source file that is gone | choose **Project > Clean**, then build again |
 | a run fails on a missing MAC or module in a debug build | build and run the release configuration |
 | the module runs but sends nothing | you generated with `--v1`, which sends nothing by design |
@@ -165,12 +186,12 @@ npm install
 npm run generate -- tests/fixtures/example out
 ```
 
-**Check that a module compiles**, without linking:
+**Check that a module compiles**, without linking. Run this in the OMNeT++ shell, where `clang++`
+is on the path; if your OMNeT++ was configured with GCC, use `g++`:
 
 ```bash
-CLANG="<omnetpp>/tools/win32.x86_64/clang64/bin/clang++.exe"
 for cc in out/*.cc; do
-  "$CLANG" -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
+  clang++ -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
     -I "<inet>/src" -I "<omnetpp>/include" "$cc"
 done
 ```
@@ -181,12 +202,14 @@ done
 opp_makemake -f --deep -O out -o sim -KINET4_5_PROJ=<inet> -DINET_IMPORT \
   -I. '-I$(INET4_5_PROJ)/src' '-L$(INET4_5_PROJ)/src' '-lINET$(D)'
 make MODE=release
-export PATH="<inet>/src:$PATH"
-./sim.exe -u Cmdenv -n ".;<inet>/src"
+./sim -u Cmdenv -n ".;<inet>/src"
 ```
 
-Modules must be built with the compiler that OMNeT++ ships. INET's libraries are built against its C++
-library, so a separately installed GCC cannot link against them.
+The program must find the INET library. Before running it, add `<inet>/src` to `PATH` on Windows,
+`LD_LIBRARY_PATH` on Linux or `DYLD_LIBRARY_PATH` on macOS.
+
+Build modules with the same compiler as OMNeT++ and INET. On Windows that is the compiler OMNeT++
+ships: a separately installed GCC cannot link against INET's libraries there.
 
 ## Next
 

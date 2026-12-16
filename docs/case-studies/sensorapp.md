@@ -48,7 +48,7 @@ To run the generated module yourself, use the [example simulation](../downloads/
 (see [Installation](../installation.md#3-run-your-first-simulation)); it uses stock INET parts, so its
 counts differ from the ones below. The figures below were measured on one sink and three sensors within
 about 130 m of each other, on INET's ApSK
-radio, SMAC and WiseRoute, for 60 simulated seconds. The node wiring is `MyWSN`'s own, with
+radio, SMAC and WiseRoute, for 60 simulated seconds. Both runs use the same node wiring, with
 only the application's type name changed. That keeps the comparison to the module and nothing
 else.
 

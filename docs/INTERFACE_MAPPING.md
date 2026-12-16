@@ -7,8 +7,8 @@
 **Machine-only** extraction of the per-interface mapping:
 the six interfaces' **machine** parts — state variables (from the machine invariants) and
 events (guards/actions) → C++. The **context** part (carrier sets / constants / axioms →
-C++ types) has been removed; this file is the input for inducing the translation rules in
-the next step.
+C++ types) has been removed; this file is what the
+[translation rules](TRANSLATION_RULES.md) were induced from.
 
 Source = the raw Rodin XML of the interface machines. Pure typing guards
 (`pkt ∈ PKT`, `x ∈ ℤ`, `sf ∈ BOOL`) are omitted. Context-provided names — `Node`, `PktId`,
@@ -363,9 +363,9 @@ public:
 
 ---
 
-## Next step — inducing translation rules
+## From the mapping to the rules
 
-This machine-only mapping is the evidence base for the translation-rule catalog. Each
+This machine-only mapping is the evidence base for the [translation-rule catalog](TRANSLATION_RULES.md). Each
 distinct `Event-B → C++` pattern that recurs across the tables above is a rule candidate;
 grouping them yields the operator → C++ rules. The recurring patterns visible here:
 

@@ -30,7 +30,7 @@ baseline:
 | DSR | DSR-UU, the modified copy | 25 | 40.65 % | 16.06 % | 23.03 % |
 
 SensorApp V2 is the paper's figure, measured at commit `7ca40c2`. The MintRoute and AODV rows were
-re-run on 2026-11-30 on the generator at `eb93321`, the version on `main`. Structure 4 took the
+re-run on 2026-11-30 on the generator at `eb93321`. Structure 4 took the
 network layer's own `send_down`/`send_up` on 2026-11-19; that matched no new statement and lowered
 MintRoute's precision, because the scored `handleLowerPacket` is the arrival. On 2026-11-21 the
 arrival was split into one helper per job and is scored together with its helpers, in call order.
@@ -103,7 +103,7 @@ How to read the complexity table:
   The keys say what to look at, not how to count it, so each key gets one or more indicators. CCN
   is the first key's; each case-study page has a table with all six.
 - **The totals are not comparable; the averages are.** The generated module holds the whole Event-B
-  model, so in MintRoute and AODV it has two to four times as many functions as the baseline and
+  model, so in MintRoute and AODV it has three to four and a half times as many functions as the baseline and
   its total grows with them. DSR-UU is a full DSR with data and maintenance code, so there the
   baseline is the larger.
 - **Where the complexity is.** Every guard of an Event-B event is one `if`, so an event with many
@@ -111,7 +111,7 @@ How to read the complexity table:
   the guard runs that related events share as one function each, so no generated function is above
   13 in MintRoute, AODV or DSR. The highest in each module is a function with test code in it
   (`chooseParent` 19, `handleRREQ` 18, `dsr_srt_split_both` 16). By origin the generated functions
-  average 3.31 to 3.38, the hand-written test code 2.19 to 3.60 (DSR's is the ported DSR-UU code),
+  average 3.31 to 3.38, the ported protocol code 2.19 to 3.67 (the highest is DSR's, from DSR-UU),
   and the few generated functions the test code edits 6.63 to 9.00.
 - **The counter is a small C++ scanner, not a compiler.** Its CCN figures were checked against a
   second, separately written counter, which gives the same highest functions and the same counts
@@ -123,9 +123,10 @@ How to read the complexity table:
 
 Stated plainly, because a generator that overstates its reach is worse than one that does less.
 
-- **The protocol-specific logic is not generated.** MintRoute's parent choice, AODV's route
-  discovery and DSR's route discovery are hand-written test code, ported from the baselines and
-  pasted into the generated module. The generator supplies the common part around them.
+- **The protocol-specific logic is not translated from a model.** MintRoute's parent choice,
+  AODV's route discovery and DSR's route discovery are ported from the baselines. The generator
+  translates the common part around them. The tool now adds the ported logic itself (structure 4);
+  the MintRoute and AODV runs here had it pasted in by hand.
 - **The three protocols run from one pattern project, not from their own models.** Structure 4
   refuses the MintRoute and RTMCS projects (neither declares the packet state the extension
   builds on), and no DSR Event-B model exists beyond an abstract stub. These runs show the

@@ -22,6 +22,11 @@ npm run generate -- <pattern project> out --v4 --routing mintroute
 
 ## Generated and pasted
 
+**Since these runs, the tool adds this logic itself.** Structure 4 now carries the protocol's route
+decisions, marked `[MintRoute logic]` (`--no-logic` leaves them out), so nothing has to be pasted. The
+runs and figures on this page were made with the code pasted in by hand, and were not repeated with
+the built-in version.
+
 | Generated | Pasted (the Specific layer) |
 |---|---|
 | `PPkt`, `RoutePkt` and `BeaconPkt` packet classes | `chooseParent`: pick the neighbour with the lowest total cost, with the baseline's skip tests and switch threshold |
@@ -51,7 +56,7 @@ Setting up OMNeT++ and INET is described on the [Installation](../installation.m
 
 The test code is pasted into the generated module; every pasted line is marked `[MintRoute test code]`,
 and the NED parameter `mintRoute` switches it on. The simulation setup behind these results (network, configuration, build scripts and checkers) is
-not published, so what follows describes it and are not a recipe to repeat it.
+not published, so what follows describes it and is not a recipe to repeat it.
 
 Settings: the sink is outside the set of destinations, so it originates; only the sink beacons
 (the sensors' beacon interval is 0), as in `MintRoute.cc`. Every node route-floods every 20 s.
@@ -199,7 +204,7 @@ the fall in the average is those nine functions, and 469 over 128 functions woul
 13 of the CCN removed come from writing `if (f()) _any = true;` as `_any |= f();`, which the count
 does not see; written as an `if` the module would be 482.
 
-As scored, the advisor's request is met: 3.42 is below the INET port (3.68) and below a second,
+As scored, 3.42 is below the INET port (3.68) and below a second,
 closer baseline built from MiXiM's own code (3.87). The total is not below (469 against 114 and
 147), and the reading depends on what is counted. With the baseline's generated message class
 counted (158 functions, average 2.75) the module is above it, and on function definitions in `.cc`

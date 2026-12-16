@@ -21,6 +21,11 @@ npm run generate -- <pattern project> out --v4 --routing aodv
 
 ## Generated and pasted
 
+**Since these runs, the tool adds this logic itself.** Structure 4 now carries the protocol's route
+decisions, marked `[AODV logic]` (`--no-logic` leaves them out), so nothing has to be pasted. The
+runs and figures on this page were made with the code pasted in by hand, and were not repeated with
+the built-in version.
+
 | Generated | Pasted (`[AODV test code]`, switched by `aodv = true`) |
 |---|---|
 | `RreqPkt`, `RrepPkt` and `RrerPkt` packet classes | `AodvRreqPkt` and `AodvRrepPkt`, extending them with INET's field names (hop count, sequence numbers, lifetime) |
@@ -48,7 +53,7 @@ Setting up OMNeT++ and INET is described on the [Installation](../installation.m
 The test code is pasted into the generated module. Three NED parameters switch it: `aodv` (the
 protocol), `useHelloMessages` (HELLO and the lost-link rule) and `failAt` (the node-failure switch).
 The simulation setup behind these results (network, configuration, build scripts and checkers) is
-not published, so what follows describes it and are not a recipe to repeat it.
+not published, so what follows describes it and is not a recipe to repeat it.
 
 Scope decisions behind the configurations:
 
@@ -110,8 +115,8 @@ that arrives after the retries were cancelled. The baseline uses the same INET t
 
 ## Comparison with the baseline
 
-The baseline runs INET's `Aodv` as `MyWSN [Config AODV]` sets it (no HELLO, destination-only
-replies, a fixed time to live), with SensorApp sending to the sink every 10 s, for 360 s, five
+The baseline runs INET's `Aodv` with no HELLO, destination-only replies and a fixed time to
+live, with SensorApp sending to the sink every 10 s, for 360 s, five
 seed sets.
 
 | | baseline | generated module |
@@ -127,11 +132,9 @@ Most differences are at the sensors with two equally short paths (sensor1, senso
 baseline counts 292 to 296 datagrams at the sink for 288 sent, because SMAC delivers a frame again
 when it is re-sent after a lost acknowledgement and neither IPv4 nor SensorApp drops the copy.
 
-**An earlier baseline never ran AODV.** `MyWSN`'s configuration set the node type with a
-`typename` line. OMNeT++ ignores that line for a submodule declared with a fixed type, so the
-nodes stayed plain `SensorNode`s with no `aodv` module, and the run's packet counts were not
-AODV's. The harness derives a network in which every node is declared with the AODV node type, and
-sets IP forwarding on, which INET's own AODV router has and the `MyWSN` node lacked.
+**Setting the baseline up.** Every node must be declared with the AODV node type: OMNeT++ ignores
+a `typename` line for a submodule declared with a fixed type, and the node then has no `aodv`
+module at all. The node also needs IP forwarding switched on.
 
 **Similarity**, against `Aodv.cc`, function by function, on the version without the measurement
 support:
