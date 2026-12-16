@@ -51,3 +51,8 @@ runs-pre-trules.ndjson
 /tests/fixtures/networkPair/structure3/
 /tests/fixtures/protocolLogic/
 /tests/__baseline__/applayer-v4.json
+
+# Files generated into the example folder are not committed.
+/examples/sensorapp/EbWsn.*
+/examples/sensorapp/out/
+/examples/sensorapp/results/

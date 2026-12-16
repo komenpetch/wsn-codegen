@@ -62,6 +62,8 @@ Differences from DSR-UU, all recorded:
 
 ## Run it
 
+Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
+
 Generate and paste as above, then build and run the simulation harness (not part of this
 repository) with `build.sh` and `CONFIG=<name> run.sh`. The NED parameter `dsr` switches the test code and `failAt` the
 node-failure switch.

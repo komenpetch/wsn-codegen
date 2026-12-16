@@ -44,6 +44,8 @@ arrival, before any of that model state is touched.
 
 ## Run it
 
+Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
+
 Generate and paste as above, then build and run the simulation harness (not part of this
 repository) with `build.sh` and `CONFIG=<name> run.sh`. Three NED parameters switch the test code: `aodv`
 (the protocol), `useHelloMessages` (HELLO and the lost-link rule) and `failAt` (the node-failure

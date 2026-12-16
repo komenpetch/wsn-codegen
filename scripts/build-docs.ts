@@ -39,6 +39,8 @@ const APP = "https://komenpetch.github.io/wsn-codegen/";
 export const PUBLISHED: readonly string[] = [
   "index.md",
   "documentation.md",
+  "installation.md",
+  "how-it-works.md",
   "usage.md",
   "about.md",
   "case-studies/index.md",
@@ -61,6 +63,7 @@ export const DOWNLOADS: readonly string[] = [
   "downloads/shdecom-project.zip",
   "downloads/shdecom-generated-structure2.zip",
   "downloads/shdecom-generated-structure3.zip",
+  "downloads/shdecom-simulation.zip",
 ];
 
 const FIXED_DATE = new Date("2026-01-01T00:00:00Z");
@@ -86,16 +89,25 @@ async function makeDownloads(repoRoot: string, out: string): Promise<string[]> {
   await put(DOWNLOADS[0], project.map((f) => ({ path: `shdecom/${f.name}`, content: f.xml })));
   await put(DOWNLOADS[1], generateMerged(project, undefined, 2));
   await put(DOWNLOADS[2], generateMerged(project, undefined, 3));
+  // The runnable example: its network and configuration, with the files generated from the same fixture.
+  const example = join(repoRoot, "examples", "sensorapp");
+  if (existsSync(example))
+    await put(DOWNLOADS[3], [
+      ...["SensorNetwork.ned", "omnetpp.ini"].map((n) => ({ path: n, content: readFileSync(join(example, n), "utf8") })),
+      ...generateMerged(project, undefined, 2),
+    ]);
   return written;
 }
 
 const NAV: readonly { label: string; page: string }[] = [
   { label: "Home", page: "index.md" },
   { label: "Documentation", page: "documentation.md" },
-  { label: "Case studies", page: "case-studies/index.md" },
   { label: "Usage", page: "usage.md" },
   { label: "About", page: "about.md" },
 ];
+
+/** Pages reached from the Documentation tab, which stays marked while reading them. */
+const UNDER_DOCUMENTATION = /^(documentation|installation|how-it-works|TRANSLATION_RULES|INTERFACE_MAPPING|rule-map)\.md$|^case-studies\//;
 
 export interface BuildOptions {
   /** Where the Markdown is. Default: docs/ of this repository. */
@@ -137,9 +149,9 @@ const relFrom = (fromDir: string, to: string): string => {
   return r === "" ? "." : r;
 };
 
-function commitOf(root: string): string | null {
+function gitOf(root: string, args: string): string | null {
   try {
-    return execSync("git rev-parse --short HEAD", { cwd: root, stdio: ["ignore", "pipe", "ignore"] })
+    return execSync(`git ${args}`, { cwd: root, stdio: ["ignore", "pipe", "ignore"] })
       .toString()
       .trim();
   } catch {
@@ -156,7 +168,10 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
   const out = resolve(opts.outDir);
   const problems: string[] = [];
   const written: string[] = [];
-  const commit = commitOf(repoRoot);
+  const commit = gitOf(repoRoot, "rev-parse --short HEAD");
+  const commitDate = gitOf(repoRoot, "log -1 --format=%cs");
+  // "{{version}}" in a page is replaced by the commit it was built from.
+  const version = commit ? `version \`${commit}\`${commitDate ? ` (${commitDate})` : ""}` : "a local build";
 
   /** Where a link written in `src` should point in the rendered site. */
   const target = (src: string, href: string): string => {
@@ -207,17 +222,24 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
         },
       },
     });
-    return { html: marked.parse(md) as string, title: title || src };
+    const text = md.split("{{version}}").join(version);
+    return { html: marked.parse(text) as string, title: title || src };
   };
 
   const shell = (src: string, title: string, body: string): string => {
     const dir = pp.dirname(src) === "." ? "" : pp.dirname(src);
     const nav = NAV.map((n) => {
       const href = relFrom(dir, n.page.replace(/\.md$/, ".html"));
-      const here = n.page === src || (n.page === "case-studies/index.md" && src.startsWith("case-studies/"));
+      const here = n.page === src || (n.page === "documentation.md" && UNDER_DOCUMENTATION.test(src));
       return `<a href="${href}"${here ? ' aria-current="page"' : ""}>${n.label}</a>`;
     }).join("\n      ");
     const css = relFrom(dir, "docs.css");
+    const home = relFrom(dir, "index.html");
+    const logo = relFrom(dir, "assets/psu-logo.png");
+    // The page's first heading is shown in the banner band under the header.
+    const h1 = body.match(/<h1[^>]*>[\s\S]*?<\/h1>\n?/);
+    const hero = h1 ? h1[0] : "";
+    const rest = h1 ? body.replace(h1[0], "") : body;
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -229,7 +251,7 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
 <body>
 <header class="site">
   <div class="bar">
-    <span class="brand">WSN-CodeGen</span>
+    <a class="brand" href="${home}"><img src="${logo}" alt="Prince of Songkla University"><span>WSN-CodeGen</span></a>
     <nav>
       ${nav}
       <a href="${APP}">Tool</a>
@@ -237,10 +259,11 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
     </nav>
   </div>
 </header>
+<div class="hero${src === "index.md" ? " home" : ""}"><div>${hero}</div></div>
 <main>
-${body}
+${rest}
 </main>
-<footer class="site">Built from <code>docs/</code>${commit ? ` at commit <code>${commit}</code>` : ""}. Prince of Songkla University, Phuket Campus, College of Computing.</footer>
+<footer class="site">Copyright &copy; 2026, College of Computing, Prince of Songkla University, Phuket Campus. Built from <code>docs/</code>${commit ? ` at commit <code>${commit}</code>` : ""}.</footer>
 </body>
 </html>
 `;
@@ -277,22 +300,29 @@ ${body}
 }
 
 const CSS = `:root{
-  --bg:#ffffff;--fg:#1c2530;--muted:#5b6673;--line:#d9dee4;--accent:#1f5fa8;--code:#f2f4f7;--bar:#16324f;--barfg:#ffffff;
+  --bg:#ffffff;--fg:#1c2530;--muted:#5b6673;--line:#d9dee4;--accent:#1f5fa8;--code:#f2f4f7;--navy:#153c6c;--sky:#2ca9e1;--band:#eef2f6;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#10151b;--fg:#e3e8ee;--muted:#9aa6b2;--line:#2b3440;--accent:#7db4f0;--code:#1a222c;--bar:#0b1b2c;--barfg:#e3e8ee}
+  :root{--bg:#10151b;--fg:#e3e8ee;--muted:#9aa6b2;--line:#2b3440;--accent:#7db4f0;--code:#1a222c;--band:#161d25}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header.site{background:var(--bar);color:var(--barfg)}
-.bar{max-width:60rem;margin:0 auto;padding:.75rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center}
-.brand{font-weight:700;font-size:1.1rem}
-nav{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem}
-nav a{color:var(--barfg);text-decoration:none;opacity:.85;padding:.15rem 0;border-bottom:2px solid transparent}
-nav a:hover{opacity:1}
-nav a[aria-current=page]{opacity:1;border-bottom-color:var(--barfg)}
-main{max-width:60rem;margin:0 auto;padding:1.25rem 1rem 3rem}
-h1{font-size:2rem;line-height:1.2;margin:1.2rem 0 .8rem}
+header.site{background:#fff;color:var(--navy);border-bottom:1px solid var(--line)}
+.bar{max-width:64rem;margin:0 auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:.8rem;font-weight:700;font-size:1.15rem;color:var(--navy);text-decoration:none}
+.brand img{height:2.6rem;width:auto}
+.brand span{border-left:1px solid #cfd7e0;padding-left:.8rem}
+nav{display:flex;flex-wrap:wrap;gap:.25rem 1.3rem}
+nav a{color:var(--navy);text-decoration:none;padding:.3rem 0;border-bottom:3px solid transparent}
+nav a:hover{border-bottom-color:#cfd7e0}
+nav a[aria-current=page]{border-bottom-color:var(--sky);font-weight:600}
+.hero{background:var(--navy) radial-gradient(circle at 85% 20%,rgba(44,169,225,.35),transparent 55%);color:#fff}
+.hero>div{max-width:64rem;margin:0 auto;padding:1.6rem 1rem}
+.hero.home>div{padding:3.2rem 1rem}
+.hero h1{margin:0;font-size:2rem;line-height:1.2}
+.hero.home h1{font-size:2.8rem}
+.hero.home h1::after{content:"Code generation from Event-B models for wireless sensor networks";display:block;margin-top:.6rem;font-size:1.1rem;font-weight:400;opacity:.9}
+main{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 3rem}
 h2{font-size:1.4rem;margin:2.2rem 0 .6rem;padding-top:.4rem;border-top:1px solid var(--line)}
 h3{font-size:1.15rem;margin:1.6rem 0 .4rem}
 a{color:var(--accent)}
@@ -302,11 +332,15 @@ pre code{background:none;padding:0}
 table{border-collapse:collapse;margin:1rem 0;display:block;overflow-x:auto;max-width:100%}
 th,td{border:1px solid var(--line);padding:.4rem .65rem;text-align:left;vertical-align:top}
 th{background:var(--code)}
+table:has(td img){display:table;width:100%;table-layout:fixed}
+table:has(td img) th,table:has(td img) td{border:0;background:none;text-align:center;padding:.4rem}
+table:has(td img) td img{width:100%;height:13rem;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:.4rem}
+.buttons{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.2rem 0}
+.buttons a{background:var(--navy);color:#fff;text-decoration:none;padding:.55rem 1.1rem;border-radius:6px}
+.buttons a+a{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:4px solid var(--accent);background:var(--code)}
 img{max-width:100%;height:auto}
-figure{margin:1.2rem 0}
-figcaption{color:var(--muted);font-size:.9rem;margin-top:.3rem}
 hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
-footer.site{max-width:60rem;margin:0 auto;padding:1rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
-@media (max-width:40rem){h1{font-size:1.6rem}main{padding-inline:.75rem}}
+footer.site{background:var(--band);color:var(--muted);font-size:.85rem;text-align:center;padding:1.2rem 1rem;border-top:1px solid var(--line)}
+@media (max-width:40rem){.hero.home h1{font-size:2rem}main{padding-inline:.75rem}table:has(td img),table:has(td img) tbody,table:has(td img) tr,table:has(td img) td{display:block}table:has(td img) thead{display:none}}
 `;

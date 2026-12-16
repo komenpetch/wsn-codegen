@@ -44,6 +44,8 @@ describe("documentation site, built from the real docs/", () => {
     for (const p of [
       "index.md",
       "documentation.md",
+      "installation.md",
+      "how-it-works.md",
       "usage.md",
       "about.md",
       "case-studies/index.md",
@@ -99,18 +101,29 @@ describe("documentation site, built from the real docs/", () => {
     const html = readFileSync(join(out, "case-studies", "aodv.html"), "utf8");
     expect(html).toContain('href="../index.html"');
     expect(html).toContain('href="../documentation.html"');
-    expect(html).toContain('href="index.html"'); // "Case studies" from inside the folder
+    expect(html).toContain('href="../usage.html"');
     expect(html).toContain('href="../docs.css"');
   });
 
+  it("keeps the Documentation tab marked on the pages under it", () => {
+    for (const p of ["installation.html", "how-it-works.html", join("case-studies", "dsr.html")])
+      expect(readFileSync(join(out, p), "utf8"), p).toMatch(/aria-current="page">Documentation</);
+  });
+
+  it("shows the logo and the build's version on the home page", () => {
+    const html = readFileSync(join(out, "index.html"), "utf8");
+    expect(html).toContain('src="assets/psu-logo.png"');
+    expect(html).not.toContain("{{version}}");
+  });
+
   it("renders tables and code, the two things these pages are mostly made of", () => {
-    const html = readFileSync(join(out, "documentation.html"), "utf8");
+    const html = readFileSync(join(out, "how-it-works.html"), "utf8");
     expect(html).toContain("<table>");
     expect(html).toContain("<code>");
   });
 
   it("gives headings ids, so a link can name a section", () => {
-    const html = readFileSync(join(out, "documentation.html"), "utf8");
+    const html = readFileSync(join(out, "how-it-works.html"), "utf8");
     expect(html).toMatch(/<h2 id="[a-z0-9-]+">/);
   });
 
@@ -137,8 +150,10 @@ describe("documentation site, built from the real docs/", () => {
         .filter(([, f]) => !f.dir).map(([n]) => n).sort();
     expect(await names("downloads/shdecom-project.zip")).toEqual(
       ["shdecom/cM2.buc", "shdecom/pM1.bum", "shdecom/pM3.bum", "shdecom/uM2.bum"]);
-    for (const d of DOWNLOADS.slice(1))
+    for (const d of DOWNLOADS.slice(1, 3))
       expect(await names(d), d).toEqual(["EbWsn.cc", "EbWsn.h", "EbWsn.ned"]);
+    expect(await names("downloads/shdecom-simulation.zip")).toEqual(
+      ["EbWsn.cc", "EbWsn.h", "EbWsn.ned", "SensorNetwork.ned", "omnetpp.ini"]);
   });
 
   it("links the example project from the home page but not from the tool", () => {

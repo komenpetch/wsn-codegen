@@ -33,7 +33,7 @@ The route declaration is this tool's own convention for marking DSR; it only sel
 module and adds nothing to it. A network-layer module holds what the bundled patterns
 translate to, plus the protocol's route decisions. Those decisions are not translated from the
 model: the tool stores them, ported from existing implementations, and they keep
-[their source's licence](documentation.md#7-translated-and-stored) (LGPL for MintRoute and
+[their source's licence](how-it-works.md#7-translated-and-stored) (LGPL for MintRoute and
 AODV, GPL for DSR).
 
 Everything comes from the project's most-refined machine. A project that names a sink but that
@@ -107,80 +107,5 @@ node scripts/gen-rule-map.mjs --check # fail if that file is stale
 
 ## Putting the module into OMNeT++
 
-Every result on these pages was produced with OMNeT++ 6.3.0 and INET 4.5.4 on Windows 11,
-building with the compiler OMNeT++ ships for Windows, clang 20.1.5 (its CLANG64 toolchain).
-INET's prebuilt libraries are built against that compiler's C++ library, so a module must be
-built with it too; a separately installed GCC cannot link against them.
-
-### Structures 1 and 2: an application
-
-The output plugs in where a node's application goes.
-
-1. Put the three files in a project that references INET 4.5.
-2. Point the node's application at the generated class:
-
-   ```ini
-   *.sensor[*].app[0].typename = "EbWsn"
-   ```
-
-3. Build the project. The generated `.cc` is written to compile against real INET 4.5
-   headers with **only the three generated files present**. If it asks for a header you do
-   not have, that is a bug, not a missing step.
-
-### Structures 3 and 4: a network protocol
-
-The module is a network protocol sitting directly above the MAC, so the node needs no IPv4
-and no application. The generated `.ned` includes a wrapper, `EbWsnNetworkLayer`, that puts
-the module beside ARP and a dispatcher. A simulation configuration wires it like this (excerpt
-from the MintRoute run configuration):
-
-```ini
-**.hasIpv4 = false
-**.hasGn   = true
-*.sensor*.numApps = 0
-*.sink.numApps    = 0
-*.sink.generic.typename    = "EbWsnNetworkLayer"
-*.sensor*.generic.typename = "EbWsnNetworkLayer"
-*.sink.generic.np.sinkAddress    = "sink"
-*.sensor*.generic.np.sinkAddress = "sink"
-**.wlan[*].typename       = "WirelessInterface"
-**.wlan[*].radio.typename = "ApskScalarRadio"
-**.wlan[*].mac.typename   = "Smac"
-```
-
-The `Smac` line is what the case-study runs used. It is not part of this repository, so use any MAC
-your INET build has when you run your own.
-
-Two things differ from an application. The generated `.ned` declares no package, so the
-directory that holds it must be package-less too. And the module needs its own sink address,
-because a node recognises the sink by comparing addresses.
-
-For each case study, the page under [Case studies](case-studies/index.md) gives the
-configurations, the field and the expected results.
-
----
-
-## If something does not work
-
-| Symptom | Likely cause |
-|---|---|
-| "Class `EbWsn` not found" | the simulation was launched from a different project's executable; build and run the project that contains the generated files |
-| exit 127 with a message naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; run from the OMNeT++ CLANG64 shell, with `source setenv` done and `inet4.5/src` on `PATH` |
-| `make` finds no source, or asks for a file that is gone | the Makefile bakes in its source list when `opp_makemake` writes it; regenerate it whenever a file is added, removed or renamed |
-| a debug build fails at run time on a missing MAC | a debug INET library may not contain the MAC the run names (the author's did not contain `Smac`); build and use the release configuration |
-| an action from the model is missing | the model may spell relational override with a printable glyph rather than Rodin's **U+E103**; see [Documentation §2](documentation.md) |
-| `// UNTRANSLATED` in the output | the catalog has no rule for that clause. The event is deliberately closed with `return false` so it cannot report a transition that did not happen. Nothing is silently lost |
-| the module runs but sends nothing | check whether you generated with `--v1`; sending nothing is that structure's documented behaviour |
-| a multi-hop run looks like a single hop | open the `.sca` and read the `attr configname` line and the **per-module** `sensitivity` line, not the `config` lines. A network and a radio setting that do not move together can turn a multi-hop field into a full mesh, and every node then reports the same counts |
-| the pasted test code is not running | a forgotten paste is silent: the module runs, no result scalars appear and the event count differs from the case study's. Check that the switch (`mintRoute`, `aodv` or `dsr`) is set and that the paste steps were all applied |
-| a second run in the same Qtenv window behaves differently | fixed in the generator on 2026-10-14 (protocol registration) and 2026-10-18 (node sets); regenerate the module if it predates those |
-
----
-
-## Reporting a problem
-
-Open an issue in the [repository](https://github.com/komenpetch/wsn-codegen/issues). Name the
-structure you generated (`--v1` to `--v4`), say whether the three files compile, and, for a run
-that behaves unexpectedly, give the `attr configname` line and the event number the run ended
-at. A run is identified by its configuration and that number, and a different number is a
-different run.
+Compiling the module, running it in a simulation and fixing common failures are on the
+[Installation](installation.md) page.

@@ -31,6 +31,8 @@ path produces the traffic.
 
 ## Run it
 
+Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
+
 ```bash
 npm run generate -- tests/fixtures/shdecom out        # structure 2, the default
 ```

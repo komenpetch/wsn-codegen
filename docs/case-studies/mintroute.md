@@ -48,6 +48,8 @@ and reverted.
 
 ## Run it
 
+Setting up OMNeT++ and INET is described on the [Installation](../installation.md) page.
+
 1. Generate the module as above and paste the test code into it. Every pasted line is marked
    `[MintRoute test code]`, and the NED parameter `mintRoute` switches it on.
 2. Build the simulation harness (not part of this repository) with `build.sh`, then run one
