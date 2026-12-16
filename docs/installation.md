@@ -57,7 +57,8 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
 ## 2. Install INET
 
 1. When the IDE asks for a workspace, choose a new folder without spaces, for example `C:\wsn`.
-2. If the IDE offers to install INET, clear that option. It may install a different version.
+2. Close the **Welcome** screen. In the **First Steps** dialog, clear **Install INET Framework** and
+   click **OK**. The IDE would install a different version.
 3. In the OMNeT++ shell, extract INET into the workspace. Use the shell, not Windows' built-in
    extractor:
 
@@ -66,20 +67,15 @@ These steps follow the [OMNeT++ installation guide](https://doc.omnetpp.org/inst
    tar xvfz /c/Users/<your name>/Downloads/inet-4.5.4-src.tgz
    ```
 
-   A folder named `inet4.5` appears.
-4. Install the Python packages that INET asks for:
-
-   ```bash
-   cd inet4.5
-   pip install -r python/requirements.txt
-   ```
-
-5. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `C:\wsn`
-   as the root folder, leave **Copy projects into workspace** unchecked, and click **Finish**. A project
-   named `inet` appears.
-6. Right-click `inet`, choose **Build Configurations > Set Active > release**.
-7. Press **Ctrl+B**. The first build takes a long time. It is finished when the console ends without
-   errors.
+   A folder named `inet4.5` appears. `tar` reports about 40 `Cannot create symlink` errors and says it
+   is exiting with a failure status. These are links to pictures in the showcases; the build does not
+   need them.
+4. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `C:\wsn`
+   as the root folder and press **Refresh** if no project is listed. Leave **Copy projects into
+   workspace** unchecked and click **Finish**. A project named `inet4.5` appears.
+5. Right-click `inet4.5`, choose **Build Configurations > Set Active > release**. The default is debug.
+6. Press **Ctrl+B**. The first build took about 40 minutes on the author's laptop. It is finished when
+   the console ends without errors and `inet4.5/src` holds `libINET.dll`.
 
 ---
 
@@ -92,8 +88,10 @@ The example is one sink and three sensors, running a module generated from the p
    **Copy projects into workspace** unchecked, and click **Finish**.
 3. Right-click `sensorapp`, choose **Build Configurations > Set Active > release**.
 4. Right-click `sensorapp` and choose **Build Project**.
-5. Right-click `omnetpp.ini` and choose **Run As > OMNeT++ Simulation**.
-6. In the simulation window, press **Run** and wait for the simulation to reach its 60-second limit.
+5. Expand `sensorapp`, right-click `omnetpp.ini` and choose **Run As > OMNeT++ Simulation**. If a
+   **Launch Configuration Created** message appears, click **OK**.
+6. In the simulation window, press **Fast run** and wait. When **Simulation time limit reached**
+   appears (at 60 s), click **OK** and close the window.
 7. Open `sensorapp/results/General-#0.sca` and search for `packetReceived:count`. The sink shows **179**.
    The three sensors' `packetSent:count` values are 59, 60 and 60.
 
@@ -104,7 +102,7 @@ The example is one sink and three sensors, running a module generated from the p
 1. In the [tool](https://komenpetch.github.io/wsn-codegen/), load your Rodin project and press
    **Generate**. You get `EbWsn.h`, `EbWsn.cc` and `EbWsn.ned`.
 2. In the IDE, choose **File > New > OMNeT++ Project** and create an empty project.
-3. Right-click it, choose **Properties > Project References**, and check `inet`.
+3. Right-click it, choose **Properties > Project References**, and check `inet4.5`.
 4. Copy the three files into the project. The generated `.ned` declares no package, so keep the files
    in the project's top folder and remove any `package.ned` there.
 5. Add a network and an `omnetpp.ini`. The example's `SensorNetwork.ned` and `omnetpp.ini` are a
@@ -141,7 +139,8 @@ The example is one sink and three sensors, running a module generated from the p
 |---|---|
 | `./configure` or `make` is not found | you are not in the OMNeT++ shell; open `mingwenv.cmd` |
 | errors from paths while building | move OMNeT++ or the workspace to a path without spaces |
-| the example does not import, or shows a missing project | check that the INET project is named `inet`; if not, set it under **Properties > Project References** |
+| the example does not import, or shows a missing project | check that the INET project is named `inet4.5`; if not, set it under **Properties > Project References** |
+| `unable to find library -lINET_dbg` | the project is set to debug; choose **Build Configurations > Set Active > release** |
 | `Class "EbWsn" not found` | you ran another project; build and run the project that holds the generated files |
 | exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`; build INET in release mode |
 | `make` asks for a source file that is gone | choose **Project > Clean**, then build again |
