@@ -213,5 +213,4 @@ AODV and DSR run at 250 kbps because INET's own AODV frames are 52 bytes against
   that cannot go red proves nothing.
 
 The harness sources for each case study (configurations, field, build and run scripts, checkers) are
-not part of this repository. Which inputs and generated files are published is on the
-[About](../about.md#availability) page.
+not part of this repository.

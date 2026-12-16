@@ -64,25 +64,6 @@ To reach the project, open an issue in the
   one; [Rule map](rule-map.md) says which source rule implements which, and is generated from
   the rule source so it cannot drift
 
-**Not published yet**
-
-- the Event-B case-study models, which belong to the advisor's research;
-- the module generated from them for each protocol; and
-- the protocol test code that is pasted into those modules, with its paste guides.
-
-The case-study pages describe each of these. The simulation harnesses and the dated working notes
-behind the measurements are not part of this repository either. Repeating a protocol run from the
-start needs the three items above and the harnesses.
-
-## How to cite
-
-Cite the paper that describes the tool: K. Nitchaphon, *WSN-CodeGen: An Automatic Code
-Generation Framework from Event-B Models for Wireless Sensor Networks* (submitted). Until
-it is published, cite the repository URL together with the commit hash of the version used. The
-footer of every page names the commit the site was built from. The paper's accuracy figures were
-measured with the generator at commit `7ca40c2`; the
-[SensorApp page](case-studies/sensorapp.md) says what has changed since.
-
 ## Acknowledgements
 
 Dr. Thammarsat Visutarrom supervised the project. Asst. Prof. Dr. Adisak Intana provided the

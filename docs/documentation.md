@@ -23,7 +23,7 @@ measured. The [overview](case-studies/index.md) has the results side by side.
 ### MintRoute
 
 - [Case study document](case-studies/mintroute.md)
-- Input model and generated files: not published yet (see [About](about.md#availability)).
+- Input model and generated files: not published yet.
 
 ### AODV
 

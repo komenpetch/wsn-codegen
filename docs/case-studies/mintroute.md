@@ -12,8 +12,7 @@ tree), which follows the MiXiM `MintRoute` of the thesis.
 ## Input
 
 The pattern project: the application-layer chain `pM1 → uM2 → pM3` with its contexts, the
-advisor's working copy `C0_project`. The project is not published (see
-[About](../about.md#availability)). Structure 4 also needs the contexts to declare a split of
+advisor's working copy `C0_project`. The project is not published . Structure 4 also needs the contexts to declare a split of
 the control packet type, which is why it refuses the public example project. For MintRoute the
 split is the pattern's `ROUTE` and `BEACON` control types.
 
