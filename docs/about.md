@@ -71,8 +71,8 @@ To reach the project, open an issue in the
 - the protocol test code that is pasted into those modules, with its paste guides.
 
 The case-study pages describe each of these. The simulation harnesses and the dated working notes
-behind the measurements are not part of this repository; the three items above are what is needed to
-repeat a protocol run from the start.
+behind the measurements are not part of this repository either. Repeating a protocol run from the
+start needs the three items above and the harnesses.
 
 ## How to cite
 

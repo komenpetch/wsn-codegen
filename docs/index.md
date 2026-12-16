@@ -23,8 +23,7 @@ WSN-CodeGen is available now, {{version}}.
 |---|---|
 | [![Overview: an Event-B model is parsed and flattened, mapped by rules and generated as three files](assets/paper-overview.png)](assets/paper-overview.png) | [![A route tree on the nine-node field: each sensor's arrow points to its parent](assets/mintroute-tree.svg)](assets/mintroute-tree.svg) |
 
-*Click a figure to open it. The framework figure is from the paper, which counts 38 rules; the catalog has
-39 since `PActivate` was added.*
+*Click a figure to open it.*
 
 ## What is generated and what is not
 
