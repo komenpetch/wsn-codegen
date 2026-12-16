@@ -106,8 +106,12 @@ describe("documentation site, built from the real docs/", () => {
   });
 
   it("keeps the Documentation tab marked on the pages under it", () => {
-    for (const p of ["installation.html", "how-it-works.html", join("case-studies", "dsr.html")])
+    for (const p of ["how-it-works.html", join("case-studies", "dsr.html")])
       expect(readFileSync(join(out, p), "utf8"), p).toMatch(/aria-current="page">Documentation</);
+  });
+
+  it("gives Installation its own tab", () => {
+    expect(readFileSync(join(out, "installation.html"), "utf8")).toMatch(/aria-current="page">Installation</);
   });
 
   it("shows the logo and the build's version on the home page", () => {

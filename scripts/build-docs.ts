@@ -102,12 +102,13 @@ async function makeDownloads(repoRoot: string, out: string): Promise<string[]> {
 const NAV: readonly { label: string; page: string }[] = [
   { label: "Home", page: "index.md" },
   { label: "Documentation", page: "documentation.md" },
+  { label: "Installation", page: "installation.md" },
   { label: "Usage", page: "usage.md" },
   { label: "About", page: "about.md" },
 ];
 
 /** Pages reached from the Documentation tab, which stays marked while reading them. */
-const UNDER_DOCUMENTATION = /^(documentation|installation|how-it-works|TRANSLATION_RULES|INTERFACE_MAPPING|rule-map)\.md$|^case-studies\//;
+const UNDER_DOCUMENTATION = /^(documentation|how-it-works|TRANSLATION_RULES|INTERFACE_MAPPING|rule-map)\.md$|^case-studies\//;
 
 export interface BuildOptions {
   /** Where the Markdown is. Default: docs/ of this repository. */
@@ -300,10 +301,8 @@ ${rest}
 }
 
 const CSS = `:root{
+  color-scheme:light;
   --bg:#ffffff;--fg:#1c2530;--muted:#5b6673;--line:#d9dee4;--accent:#1f5fa8;--code:#f2f4f7;--navy:#153c6c;--sky:#2ca9e1;--band:#eef2f6;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#10151b;--fg:#e3e8ee;--muted:#9aa6b2;--line:#2b3440;--accent:#7db4f0;--code:#1a222c;--band:#161d25}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -338,6 +337,10 @@ table:has(td img) td img{width:100%;height:13rem;object-fit:contain;background:#
 .buttons{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.2rem 0}
 .buttons a{background:var(--navy);color:#fff;text-decoration:none;padding:.55rem 1.1rem;border-radius:6px}
 .buttons a+a{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.person{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:1rem 1.2rem;margin:1rem 0;border:1px solid var(--line);border-radius:8px}
+.person p{margin:.15rem 0}
+.person img{width:8.5rem;height:10.6rem;object-fit:cover;object-position:top;border-radius:6px;flex:none}
+@media (max-width:30rem){.person{flex-direction:column-reverse;align-items:flex-start}}
 blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:4px solid var(--accent);background:var(--code)}
 img{max-width:100%;height:auto}
 hr{border:0;border-top:1px solid var(--line);margin:2rem 0}

@@ -14,16 +14,39 @@ with their limits beside them.
 
 ---
 
-## Researchers and developers
+## Tool researchers and developers
 
-| Name | Role |
-|---|---|
-| Komen Nitchaphon | developer of the tool |
-| Dr. Thammarsat Visutarrom | project supervisor |
-| Asst. Prof. Dr. Adisak Intana | author of the pattern-based Event-B modelling framework this work extends, and of the WSN models it consumes |
+<div class="person">
+<div>
+<p><strong>Dr. Thammarsat Visutarrom</strong></p>
+<p>Project supervisor</p>
+<p>Artificial Intelligence and Systems Engineering, College of Computing</p>
+<p>Prince of Songkla University, Phuket Campus</p>
+</div>
+<img src="assets/author-visutarrom.jpg" alt="Dr. Thammarsat Visutarrom">
+</div>
 
-All three are with the Digital Engineering programme, College of Computing, Prince of Songkla
-University, Phuket Campus. To reach the project, open an issue in the
+<div class="person">
+<div>
+<p><strong>Asst. Prof. Dr. Adisak Intana</strong></p>
+<p>Author of the pattern-based Event-B modelling framework this work extends</p>
+<p>Digital Engineering, College of Computing</p>
+<p>Prince of Songkla University, Phuket Campus</p>
+</div>
+<img src="assets/author-intana.jpg" alt="Asst. Prof. Dr. Adisak Intana">
+</div>
+
+<div class="person">
+<div>
+<p><strong>Komen Nitchaphon</strong></p>
+<p>Developer of the tool</p>
+<p>Digital Engineering, College of Computing</p>
+<p>Prince of Songkla University, Phuket Campus</p>
+</div>
+<img src="assets/author-nitchaphon.jpg" alt="Komen Nitchaphon">
+</div>
+
+To reach the project, open an issue in the
 [repository](https://github.com/komenpetch/wsn-codegen/issues).
 
 ## Availability
