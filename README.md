@@ -84,39 +84,41 @@ The web app always reads the module kind from the project; the options above are
 
 Step by step, with the OMNeT++ IDE: the [installation page](https://komenpetch.github.io/wsn-codegen/docs/installation.html).
 
-The generated modules were built and run with:
-
-| Component | Version used |
-|---|---|
-| OS | Windows 11 |
-| OMNeT++ | **6.3.0**, with its bundled clang 20.1.5 (CLANG64 toolchain) |
-| INET | **4.5.4** |
+OMNeT++ runs on Windows, Linux and macOS. The versions to use are **OMNeT++ 6.3.0** and
+**INET 4.5.4**. The results in this repository were measured on Windows with OMNeT++'s bundled clang
+20.1.5; the Linux and macOS commands were not run for this project.
 
 1. **Install OMNeT++ 6.3.0** from <https://omnetpp.org/> and unpack it somewhere without spaces in
-   the path. Open its shell (`mingwenv.cmd`) and build it with `./configure` and `make -j16`.
+   the path. Open its shell: on Windows double-click `mingwenv.cmd`; on Linux and macOS install the
+   packages its installation guide lists, then run `source setenv` in the OMNeT++ folder. Build it:
+
+   ```bash
+   ./configure
+   make -j$(nproc)    # macOS: make -j$(sysctl -n hw.ncpu)
+   ```
+
 2. **Install INET 4.5** into a folder of its own and build it in release mode from the same shell:
 
    ```bash
    cd <inet4.5>
    source setenv
    make makefiles
-   make -j4 MODE=release
+   make -j$(nproc) MODE=release
    ```
 
-   This produces `libINET.dll` in `<inet4.5>/src`.
-3. **Use OMNeT++'s own compiler.** INET's libraries are built against that compiler's C++ library, so
-   a module must be built with it too. A separately installed GCC cannot link against them.
-
-Other operating systems were not tried.
+   This produces the INET library in `<inet4.5>/src`: `libINET.dll` on Windows, `libINET.so` on
+   Linux, `libINET.dylib` on macOS.
+3. **Use the same compiler as OMNeT++ and INET.** On Windows that is the compiler OMNeT++ ships: a
+   separately installed GCC cannot link against INET's libraries there.
 
 ### Check that a generated module compiles
 
-A syntax check against the real INET headers needs no linking and takes seconds:
+A syntax check against the real INET headers needs no linking and takes seconds. Run it in the
+OMNeT++ shell; if your OMNeT++ was configured with GCC, use `g++`:
 
 ```bash
-CLANG="<omnetpp>/tools/win32.x86_64/clang64/bin/clang++.exe"
 for cc in out/*.cc; do
-  "$CLANG" -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
+  clang++ -fsyntax-only -std=c++17 -DINET_IMPORT -I out \
     -I "<inet4.5>/src" -I "<omnetpp>/include" "$cc"
 done
 ```
@@ -169,11 +171,12 @@ sensors on stock INET modules.
 
    The case-study measurements also used the `Smac` MAC (`**.wlan[*].mac.typename = "Smac"`), which
    is not part of this repository; any INET MAC works for your own runs.
-4. Run from the CLANG64 shell, with `libINET.dll` on the `PATH`:
+4. Run from the OMNeT++ shell. The program must find the INET library: put `<inet4.5>/src` on
+   `PATH` on Windows, `LD_LIBRARY_PATH` on Linux or `DYLD_LIBRARY_PATH` on macOS.
 
    ```bash
    export PATH="<inet4.5>/src:$PATH"
-   ./<project>.exe -u Cmdenv -c <Config> -n ".;<inet4.5>/src" --sim-time-limit=60s
+   ./<project> -u Cmdenv -c <Config> -n ".;<inet4.5>/src" --sim-time-limit=60s
    ```
 
 For headless runs, disable the OSG visualizer (`*.visualizer.osgVisualizer.typename = ""`).
@@ -182,7 +185,7 @@ For headless runs, disable the OSG visualizer (`*.visualizer.osgVisualizer.typen
 
 | Symptom | Likely cause |
 |---|---|
-| exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`: use the CLANG64 shell, run `source setenv`, and put `<inet4.5>/src` on `PATH` |
+| Windows: exit 127 naming `liboppqtenv.dll` | the real cause is a missing `libINET.dll`: use the OMNeT++ shell, run `source setenv`, and put `<inet4.5>/src` on `PATH` |
 | `Class "EbWsn" not found` | the simulation was launched from another project's executable |
 | `make` wants a source file that no longer exists | the makefile bakes in its source list; regenerate it |
 | the run ends but nothing was sent | check you did not generate with `--v1` |
