@@ -92,6 +92,23 @@ in each scheduler pass (structures 3 and 4; it is on by default).
 The fixture in the repository generates structures 1 to 3. Structure 4 refuses it, because
 the fixture's contexts declare no control split.
 
+### What you need for each module
+
+| What you want to do | What you need |
+|---|---|
+| Run a MintRoute, AODV or DSR simulation | only its *Generated Model* from the [documentation page](documentation.md); no Event-B model |
+| Generate the application module or the plain network module | any project that fits, such as the public example |
+| Generate MintRoute, AODV or DSR with their logic | a project built on the same pattern, with the packet state and a split of the control packet type |
+
+The pattern project used for the three protocols is not published, and the public example has no
+control split, so `--v4` refuses it. With such a project:
+
+```bash
+npm run generate -- <pattern project> out --v4 --routing mintroute
+npm run generate -- <pattern project> out --v4 --routing aodv
+npm run generate -- <pattern project> out --v4 --routing dsr
+```
+
 ### Other commands
 
 ```bash
