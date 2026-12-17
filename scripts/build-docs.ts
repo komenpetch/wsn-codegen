@@ -23,7 +23,6 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, copyFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep, posix as pp } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execSync } from "node:child_process";
 import { Marked, type Tokens } from "marked";
 import JSZip from "jszip";
 import { generateMerged } from "../src/engine/pipeline";
@@ -57,7 +56,7 @@ export const PUBLISHED: readonly string[] = [
  * Files the build MAKES instead of copying, so they cannot go stale: the repository's own
  * application-layer fixture as a project zip, and what the generator emits from it. A page
  * links to them as `downloads/<name>`. They derive only from tests/fixtures/example, which is
- * public; nothing derived from the advisor's models is built here.
+ * public. The case studies' downloads are different: they are committed under docs/downloads.
  */
 export const DOWNLOADS: readonly string[] = [
   "downloads/example-project.zip",
@@ -65,6 +64,10 @@ export const DOWNLOADS: readonly string[] = [
   "downloads/example-generated-structure3.zip",
   "downloads/example-simulation.zip",
 ];
+
+/** Committed under docs/downloads and copied as they are: each case study's module and benchmark. */
+export const STORED_DOWNLOADS: readonly string[] = ["mintroute", "aodv", "dsr"].flatMap((p) =>
+  [`downloads/${p}-generated.zip`, `downloads/${p}-benchmark.zip`]);
 
 const FIXED_DATE = new Date("2026-01-01T00:00:00Z");
 
@@ -152,16 +155,6 @@ const relFrom = (fromDir: string, to: string): string => {
   return r === "" ? "." : r;
 };
 
-function gitOf(root: string, args: string): string | null {
-  try {
-    return execSync(`git ${args}`, { cwd: root, stdio: ["ignore", "pipe", "ignore"] })
-      .toString()
-      .trim();
-  } catch {
-    return null;
-  }
-}
-
 export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
   const docsDir = resolve(opts.docsDir ?? join(REPO, "docs"));
   const repoRoot = resolve(docsDir, "..");
@@ -171,10 +164,6 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
   const out = resolve(opts.outDir);
   const problems: string[] = [];
   const written: string[] = [];
-  const commit = gitOf(repoRoot, "rev-parse --short HEAD");
-  const commitDate = gitOf(repoRoot, "log -1 --format=%cs");
-  // "{{version}}" in a page is replaced by the commit it was built from.
-  const version = commit ? `version \`${commit}\`${commitDate ? ` (${commitDate})` : ""}` : "a local build";
 
   /** Where a link written in `src` should point in the rendered site. */
   const target = (src: string, href: string): string => {
@@ -184,7 +173,7 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
     const abs = pp.normalize(pp.join(pp.dirname(src), decodeURI(pathPart)));
     // Made by this build, or copied from docs/assets: both land beside the pages.
     if ((opts.downloads !== false && DOWNLOADS.includes(abs)) ||
-        (abs.startsWith("assets/") && existsSync(join(docsDir, abs))))
+        ((abs.startsWith("assets/") || abs.startsWith("downloads/")) && existsSync(join(docsDir, abs))))
       return relFrom(pp.dirname(src), abs) + hash;
     if (published.has(abs)) {
       const html = abs.replace(/\.md$/, ".html");
@@ -225,7 +214,7 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
         },
       },
     });
-    const text = md.split("{{version}}").join(version);
+    const text = md;
     return { html: marked.parse(text) as string, title: title || src };
   };
 
@@ -266,7 +255,7 @@ export async function buildDocs(opts: BuildOptions): Promise<BuildResult> {
 <main>
 ${rest}
 </main>
-<footer class="site">Copyright &copy; 2026, College of Computing, Prince of Songkla University, Phuket Campus. Built from <code>docs/</code>${commit ? ` at commit <code>${commit}</code>` : ""}.</footer>
+<footer class="site">Copyright &copy; 2026, College of Computing, Prince of Songkla University, Phuket Campus.</footer>
 <script>
 for (const pre of document.querySelectorAll("pre")) {
   const b = document.createElement("button");
@@ -301,6 +290,15 @@ for (const pre of document.querySelectorAll("pre")) {
   writeFileSync(join(out, "docs.css"), CSS);
   written.push(join(out, "docs.css"));
 
+  // Committed downloads (the case studies' modules and benchmarks), copied as they are.
+  const stored = join(docsDir, "downloads");
+  if (existsSync(stored)) {
+    mkdirSync(join(out, "downloads"), { recursive: true });
+    for (const name of readdirSync(stored)) {
+      copyFileSync(join(stored, name), join(out, "downloads", name));
+      written.push(join(out, "downloads", name));
+    }
+  }
   // Figures: every file under docs/assets, copied as it is.
   const assets = join(docsDir, "assets");
   if (existsSync(assets)) {

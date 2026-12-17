@@ -57,6 +57,8 @@ To reach the project, open an issue in the
   pattern extension, the tests and one application-layer example project
 - **Example project and its generated files:** on the [documentation page](documentation.md), built from
   the repository's own fixture each time the site is built
+- **Case-study downloads:** the generated module and the benchmark for MintRoute, AODV and DSR, on the
+  [documentation page](documentation.md); the input model is not published
 - **Rule catalog:** [Translation rules](TRANSLATION_RULES.md), all 39 rules, with the Event-B
   shape, the C++ produced, the storage form assumed, and the pattern events that evidence each
   one; [Rule map](rule-map.md) says which source rule implements which, and is generated from

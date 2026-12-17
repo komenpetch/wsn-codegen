@@ -22,6 +22,9 @@ carries DSR-UU's names: the timer's target `dsr_rreq_route_discovery`, the trans
 npm run generate -- <pattern project> out --v4 --routing dsr
 ```
 
+**Downloads:** [generated module](../downloads/dsr-generated.zip) (today's module, for standard INET) ·
+[benchmark](../downloads/dsr-benchmark.zip) (the hand-written implementation).
+
 ## Generated and pasted
 
 | Translated | Protocol logic ported from DSR-UU (`[DSR logic]`, switched by `dsr`) |
@@ -105,8 +108,8 @@ The baseline is DSR-UU ported to INET 4.5, with one fix to its route cache: the 
 the nodes before a relay as the relay's route to the destination, so relays cached routes that did
 not exist. It runs on the same field at 250 kbps, five runs of 360 s, with replies only from the
 destination and no acknowledgements or promiscuous mode. DSR-UU only searches when it has data, so
-SensorApp sends to the sink from every sensor every 10 s. Its sources are GPL and are not
-republished here.
+SensorApp sends to the sink from every sensor every 10 s. Its sources are GPL and are in the
+benchmark download above.
 
 Sensor by sensor against `Route360`, five seed sets: the same path in 29 of 40, the same first hop
 in 31, the same hop count in 39. Paths longer than the shortest: 0 of 40 in the module, 1 in

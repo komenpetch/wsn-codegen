@@ -19,6 +19,9 @@ pattern's `RREQ`, `RREP` and `RRER` types.
 npm run generate -- <pattern project> out --v4 --routing aodv
 ```
 
+**Downloads:** [generated module](../downloads/aodv-generated.zip) (today's module, for standard INET) ·
+[benchmark](../downloads/aodv-benchmark.zip) (the hand-written implementation).
+
 ## Generated and pasted
 
 **Since these runs, the tool adds this logic itself.** Structure 4 now carries the protocol's route

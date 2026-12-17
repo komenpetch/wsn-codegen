@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { tmpdir } from "node:os";
 import { join, dirname, resolve, posix } from "node:path";
 import JSZip from "jszip";
-import { buildDocs, PUBLISHED, DOWNLOADS } from "../scripts/build-docs";
+import { buildDocs, PUBLISHED, DOWNLOADS, STORED_DOWNLOADS } from "../scripts/build-docs";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -164,6 +164,10 @@ describe("documentation site, built from the real docs/", () => {
     expect(await names("downloads/example-simulation.zip")).toEqual(
       [".cproject", ".oppbuildspec", ".project", "EbWsn.cc", "EbWsn.h", "EbWsn.ned", "SensorNetwork.ned", "omnetpp.ini"]
         .map((n) => "sensorapp/" + n).sort());
+  });
+
+  it("copies the case studies' stored downloads", () => {
+    for (const d of STORED_DOWNLOADS) expect(existsSync(join(out, d)), d).toBe(true);
   });
 
   it("links the example project from the home page but not from the tool", () => {

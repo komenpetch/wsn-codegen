@@ -20,6 +20,9 @@ split is the pattern's `ROUTE` and `BEACON` control types.
 npm run generate -- <pattern project> out --v4 --routing mintroute
 ```
 
+**Downloads:** [generated module](../downloads/mintroute-generated.zip) (today's module, for standard INET) ·
+[benchmark](../downloads/mintroute-benchmark.zip) (the hand-written implementation).
+
 ## Generated and pasted
 
 **Since these runs, the tool adds this logic itself.** Structure 4 now carries the protocol's route

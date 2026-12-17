@@ -4,7 +4,7 @@ WSN-CodeGen is a free web application that generates compilable **OMNeT++/INET**
 pattern-based Rodin Event-B model of a wireless sensor network. It runs entirely in your browser:
 nothing is uploaded.
 
-WSN-CodeGen is available now, {{version}}.
+WSN-CodeGen is available now.
 
 <p class="buttons"><a href="https://komenpetch.github.io/wsn-codegen/">Open the tool</a> <a href="downloads/example-project.zip">Download the example project</a></p>
 
