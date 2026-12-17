@@ -13,12 +13,12 @@ On this page: [Before you start](#before-you-start) · [Install OMNeT++](#1-inst
 
 ## Before you start
 
-OMNeT++ runs on Windows, Linux and macOS. You need these three downloads:
+OMNeT++ runs on Windows, Linux and macOS. You need these downloads:
 
 | Download | Where |
 |---|---|
 | OMNeT++ **6.3.0**, the archive for your operating system | [omnetpp.org](https://omnetpp.org/download/old) |
-| INET **4.5.4** source (`inet-4.5.4-src.tgz`) | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
+| INET **4.5.4** source (`inet-4.5.4-src.tgz`), only if the IDE cannot download it | [INET releases](https://github.com/inet-framework/inet/releases/tag/v4.5.4) |
 | The example project | [example-simulation.zip](downloads/example-simulation.zip) |
 
 The example's expected result and the problems listed below were checked on Windows. The Linux and
@@ -76,11 +76,25 @@ differ from 6.3.0.
 
 ## 2. Install INET
 
+The IDE can download and install INET **4.5.4** for you. This needs an internet connection.
+
 1. When the IDE asks for a workspace, choose `<workspace>`.
-2. Close the **Welcome** screen. In the **First Steps** dialog, clear **Install INET Framework** and
-   click **OK**. The IDE may install a different version.
-3. In the OMNeT++ shell, extract INET into the workspace. On Windows, use the shell and not the
-   built-in extractor:
+2. Close the **Welcome** screen. In the **First Steps** window, keep **Install INET Framework**
+   ticked and click **OK**. If the window does not appear, open **Help > Install Simulation Models**
+   and choose INET. A project named `inet4.5` appears.
+3. The IDE starts building INET in debug mode. Stop that build with the red square button above the
+   **Console**.
+4. Right-click `inet4.5` and choose **Build Configurations > Set Active > release**.
+5. Press **Ctrl+B** (**Cmd+B** on macOS). The first build takes a long time. It is finished when
+   the console ends without errors and `inet4.5/src` holds the INET library: `libINET.dll` on
+   Windows, `libINET.so` on Linux, `libINET.dylib` on macOS.
+
+### Without an internet connection in the IDE
+
+Clear **Install INET Framework**, then:
+
+1. In the OMNeT++ shell, extract the INET source you downloaded into the workspace. On Windows, use
+   the shell and not the built-in extractor:
 
    ```bash
    cd <workspace>
@@ -90,13 +104,10 @@ differ from 6.3.0.
    A folder named `inet4.5` appears. The Windows shell writes `C:\...` paths as `/c/...`, and there
    `tar` may report `Cannot create symlink` errors and exit with a failure status. These are links
    to pictures in the showcases; the build does not need them.
-4. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select `<workspace>`
-   as the root folder and press **Refresh** if no project is listed. Leave **Copy projects into
-   workspace** unchecked and click **Finish**. A project named `inet4.5` appears.
-5. Right-click `inet4.5`, choose **Build Configurations > Set Active > release**. The default is debug.
-6. Press **Ctrl+B** (**Cmd+B** on macOS). The first build takes a long time. It is finished when
-   the console ends without errors and `inet4.5/src` holds the INET library: `libINET.dll` on
-   Windows, `libINET.so` on Linux, `libINET.dylib` on macOS.
+2. In the IDE, choose **File > Import > General > Existing Projects into Workspace**. Select
+   `<workspace>` as the root folder and press **Refresh** if no project is listed. Leave **Copy
+   projects into workspace** unchecked and click **Finish**.
+3. Continue with steps 4 and 5 above.
 
 ---
 
