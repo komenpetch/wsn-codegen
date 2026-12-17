@@ -14,7 +14,7 @@ structures 1 to 3 (not 4). It is available here as a download:
 [example-project.zip](../downloads/example-project.zip). Its output is
 [structure 2](../downloads/example-generated-structure2.zip) (this case study) and
 [structure 3](../downloads/example-generated-structure3.zip). The figures below were measured on the
-advisor's working copy (`C0_project`, 36.2 kB); the shipped fixture is an earlier copy and
+advisor's working copy ([`C0_project`](../../tests/fixtures/C0_project), 36.2 kB); the shipped fixture is an earlier copy and
 generates 597 lines at structure 2, with no untranslated clause.
 
 ## Generated and pasted

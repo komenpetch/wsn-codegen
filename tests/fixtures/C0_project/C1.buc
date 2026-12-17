@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<org.eventb.core.contextFile org.eventb.core.configuration="org.eventb.core.fwd" version="3">
+   <org.eventb.core.extendsContext name="ext1" org.eventb.core.target="C0"/>
+   <org.eventb.core.carrierSet name="set1" org.eventb.core.identifier="TYPE"/>
+   <org.eventb.core.constant name="cst0" org.eventb.core.identifier="DATA"/>
+   <org.eventb.core.constant name="cst1" org.eventb.core.identifier="CONTROL"/>
+   <org.eventb.core.constant name="cst2" org.eventb.core.identifier="CTL_VAL"/>
+   <org.eventb.core.constant name="cst3" org.eventb.core.identifier="type"/>
+   <org.eventb.core.axiom name="axm01" org.eventb.core.label="axm2_1" org.eventb.core.predicate="DATA ∈ TYPE" org.eventb.core.theorem="false"/>
+   <org.eventb.core.axiom name="axm02" org.eventb.core.label="axm2_2" org.eventb.core.predicate="CONTROL ⊆ TYPE" org.eventb.core.theorem="false"/>
+   <org.eventb.core.axiom name="axm03" org.eventb.core.label="axm2_3" org.eventb.core.predicate="partition(TYPE, CONTROL, {DATA})" org.eventb.core.theorem="false"/>
+   <org.eventb.core.axiom name="axm04" org.eventb.core.label="axm2_4" org.eventb.core.predicate="type ∈ PKT → TYPE" org.eventb.core.theorem="false"/>
+   <org.eventb.core.axiom name="axm05" org.eventb.core.label="axm2_5" org.eventb.core.predicate="CTL_VAL = 0" org.eventb.core.theorem="false"/>
+</org.eventb.core.contextFile>

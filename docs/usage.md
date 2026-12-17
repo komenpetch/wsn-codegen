@@ -90,7 +90,7 @@ most-refined one, and `--no-drain` turns off the bounded repeat of the non-creat
 in each scheduler pass (structures 3 and 4; it is on by default).
 
 The fixture in the repository generates structures 1 to 3. Structure 4 refuses it, because
-the fixture's contexts declare no control split.
+the fixture's contexts declare no control split. Use `tests/fixtures/C0_project` for structure 4.
 
 ### What you need for each module
 
@@ -100,13 +100,13 @@ the fixture's contexts declare no control split.
 | Generate the application module or the plain network module | any project that fits, such as the public example |
 | Generate MintRoute, AODV or DSR with their logic | a project built on the same pattern, with the packet state and a split of the control packet type |
 
-The pattern project used for the three protocols is not published, and the public example has no
-control split, so `--v4` refuses it. With such a project:
+The pattern project used for the three protocols is in the repository, `tests/fixtures/C0_project`.
+The public example has no control split, so `--v4` refuses it.
 
 ```bash
-npm run generate -- <pattern project> out --v4 --routing mintroute
-npm run generate -- <pattern project> out --v4 --routing aodv
-npm run generate -- <pattern project> out --v4 --routing dsr
+npm run generate -- tests/fixtures/C0_project out --v4 --routing mintroute
+npm run generate -- tests/fixtures/C0_project out --v4 --routing aodv
+npm run generate -- tests/fixtures/C0_project out --v4 --routing dsr
 ```
 
 ### Other commands

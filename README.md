@@ -54,7 +54,8 @@ Run the web app locally:
 npm run dev          # open http://localhost:5173/wsn-codegen/  (note the base path)
 ```
 
-Or use the command line. The repository ships one small public project, `tests/fixtures/example`:
+Or use the command line. The repository ships a small example, `tests/fixtures/example`, and the pattern project the three
+protocols are generated from, `tests/fixtures/C0_project` (use it with `--v4 --routing mintroute|aodv|dsr`):
 
 ```bash
 npm run generate -- tests/fixtures/example out
@@ -204,7 +205,8 @@ results:
 [MintRoute](docs/case-studies/mintroute.md) · [AODV](docs/case-studies/aodv.md) ·
 [DSR](docs/case-studies/dsr.md) · [overview](docs/case-studies/index.md).
 
-The Event-B case-study models and the simulation harnesses are not part of this repository.
+The pattern project the three protocols are generated from is in `tests/fixtures/C0_project`. The
+other Event-B case-study models and the simulation harnesses are not part of this repository.
 
 ---
 

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<org.eventb.core.machineFile org.eventb.core.configuration="org.eventb.core.fwd" version="5">
+   <org.eventb.core.seesContext name="sees1" org.eventb.core.target="C1"/>
+   <org.eventb.core.refinesMachine name="ref1" org.eventb.core.target="uM2"/>
+   <org.eventb.core.variable name="var0" org.eventb.core.identifier="pktFwdr"/>
+   <org.eventb.core.variable name="var1" org.eventb.core.identifier="pktData"/>
+   <org.eventb.core.variable name="var2" org.eventb.core.identifier="createdPkts"/>
+   <org.eventb.core.variable name="var3" org.eventb.core.identifier="ndBuff"/>
+   <org.eventb.core.variable name="var4" org.eventb.core.identifier="sentDown"/>
+   <org.eventb.core.variable name="var5" org.eventb.core.identifier="sentUp"/>
+   <org.eventb.core.variable name="var6" org.eventb.core.identifier="ctlNeighbours"/>
+   <org.eventb.core.variable name="var7" org.eventb.core.identifier="destBuff"/>
+   <org.eventb.core.variable name="var8" org.eventb.core.identifier="recvBuff"/>
+   <org.eventb.core.variable name="var9" org.eventb.core.identifier="clrRecvBuffFlg"/>
+   <org.eventb.core.variable name="var10" org.eventb.core.identifier="ctlSensedFlg"/>
+   <org.eventb.core.variable name="var11" org.eventb.core.identifier="senseBuff"/>
+   <org.eventb.core.variable name="var12" org.eventb.core.identifier="emergencyAlert"/>
+   <org.eventb.core.invariant name="inv01" org.eventb.core.label="MSensingUnit_sensing_inv_1" org.eventb.core.predicate="ctlSensedFlg ∈ ND ∖ Dests → BOOL" org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv02" org.eventb.core.label="MSensingUnit_sensing_inv_2" org.eventb.core.predicate="senseBuff ∈ ND ∖ Dests → ℙ(ℤ)" org.eventb.core.theorem="false"/>
+   <org.eventb.core.invariant name="inv03" org.eventb.core.label="MPActivate_activate_inv_1" org.eventb.core.predicate="emergencyAlert ∈ ND → BOOL" org.eventb.core.theorem="false"/>
+   <org.eventb.core.event name="evt_init" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="INITIALISATION">
+      <org.eventb.core.action name="act01" org.eventb.core.label="MSensingUnit_sensing_int_1" org.eventb.core.assignment="ctlSensedFlg ≔ (ND ∖ Dests) × {FALSE}"/>
+      <org.eventb.core.action name="act02" org.eventb.core.label="MSensingUnit_sensing_int_2" org.eventb.core.assignment="senseBuff ≔ (ND ∖ Dests) × {∅}"/>
+      <org.eventb.core.action name="act03" org.eventb.core.label="MPActivate_activate_int_1" org.eventb.core.assignment="emergencyAlert ≔ ND × {FALSE}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_sensing" org.eventb.core.convergence="0" org.eventb.core.extended="false" org.eventb.core.label="sensing">
+      <org.eventb.core.parameter name="prm01" org.eventb.core.identifier="x"/>
+      <org.eventb.core.parameter name="prm02" org.eventb.core.identifier="sf"/>
+      <org.eventb.core.parameter name="prm03" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="grd01" org.eventb.core.label="MSensingUnit_sensing_g1" org.eventb.core.predicate="x ∈ ND ∖ Dests" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd02" org.eventb.core.label="MSensingUnit_sensing_g2" org.eventb.core.predicate="sf ∈ BOOL" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd03" org.eventb.core.label="MSensingUnit_sensing_g3" org.eventb.core.predicate="data ∈ ℤ" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd04" org.eventb.core.label="MSensingUnit_sensing_g4" org.eventb.core.predicate="x ∈ dom(ctlSensedFlg) ∧ ctlSensedFlg(x) = FALSE" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act01" org.eventb.core.label="MSensingUnit_sensing_a1" org.eventb.core.assignment="ctlSensedFlg(x) ≔ sf"/>
+      <org.eventb.core.action name="act02" org.eventb.core.label="MSensingUnit_sensing_a2" org.eventb.core.assignment="senseBuff(x) ≔ senseBuff(x) ∪ {data}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_activate" org.eventb.core.convergence="0" org.eventb.core.extended="false" org.eventb.core.label="activate">
+      <org.eventb.core.parameter name="prm01" org.eventb.core.identifier="act"/>
+      <org.eventb.core.parameter name="prm02" org.eventb.core.identifier="data"/>
+      <org.eventb.core.guard name="grd01" org.eventb.core.label="MPActivate_activate_g1" org.eventb.core.predicate="act ∈ ND" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd02" org.eventb.core.label="MPActivate_activate_g2" org.eventb.core.predicate="data ∈ ℤ" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd03" org.eventb.core.label="MPActivate_activate_g3" org.eventb.core.predicate="data ≥ safetyThreshold" org.eventb.core.theorem="false"/>
+      <org.eventb.core.guard name="grd04" org.eventb.core.label="MPActivate_activate_g4" org.eventb.core.predicate="emergencyAlert(act) = FALSE" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act01" org.eventb.core.label="MPActivate_activate_a1" org.eventb.core.assignment="emergencyAlert ≔ emergencyAlert ⊕ {act ↦ TRUE}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e0" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="creatingDataPacket">
+      <org.eventb.core.guard name="grd01" org.eventb.core.label="MSensingUnit_removeSenseBuff_g1" org.eventb.core.predicate="senseBuff ≠ ∅ ∧ data ∈ senseBuff(x)" org.eventb.core.theorem="false"/>
+      <org.eventb.core.action name="act01" org.eventb.core.label="MSensingUnit_removeSenseBuff_a1" org.eventb.core.assignment="senseBuff(x) ≔ senseBuff(x) ∖ {data}"/>
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e1" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="start_tx">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e2" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_down">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e3" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="send_up">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e4" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="receive">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e5" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="clear_recvdBuff">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e6" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="fwdr_receive_pkt">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e7" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="dest_recv_pkt">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e8" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="finish_tx_pkt">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e9" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="final_tx_pkt">
+   </org.eventb.core.event>
+   <org.eventb.core.event name="evt_e10" org.eventb.core.convergence="0" org.eventb.core.extended="true" org.eventb.core.label="creatingControlPacket">
+   </org.eventb.core.event>
+</org.eventb.core.machineFile>

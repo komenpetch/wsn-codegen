@@ -12,7 +12,7 @@ rules can be, and the pasted code ports them.
 
 ## Input
 
-The same pattern project as the MintRoute case study (not published), with the AODV split of the control packet type: the
+The same pattern project as the MintRoute case study, with the AODV split of the control packet type: the
 pattern's `RREQ`, `RREP` and `RRER` types.
 
 ```bash

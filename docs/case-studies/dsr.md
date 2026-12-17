@@ -13,7 +13,7 @@ independently of this project.
 
 ## Input
 
-The same pattern project as the MintRoute case study (not published), with the DSR split of the control packet type: the same
+The same pattern project as the MintRoute case study, with the DSR split of the control packet type: the same
 `RREQ`, `RREP` and `RRER` types as AODV's, in its own context file. The generated RREQ path
 carries DSR-UU's names: the timer's target `dsr_rreq_route_discovery`, the transmit
 `dsr_rreq_send` and the reception `dsr_rreq_opt_recv`.
