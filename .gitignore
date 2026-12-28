@@ -56,3 +56,6 @@ runs-pre-trules.ndjson
 /examples/sensorapp/EbWsn.*
 /examples/sensorapp/out/
 /examples/sensorapp/results/
+
+# Local working notes (not published).
+.claude-notes/

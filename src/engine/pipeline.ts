@@ -47,6 +47,22 @@ export type EbFiles = { name: string; xml: string }[];
 // generate()/generateMerged(), and the web page's name field still sets one.
 export const MODULE_NAME = "EbWsn";
 
+// The name becomes a C++ class, a namespace and the three file names.
+const CPP_KEYWORDS = new Set(("alignas alignof and and_eq asm auto bitand bitor bool break case catch "
+  + "char char8_t char16_t char32_t class compl concept const consteval constexpr constinit "
+  + "const_cast continue co_await co_return co_yield decltype default delete do double "
+  + "dynamic_cast else enum explicit export extern false float for friend goto if inline int long "
+  + "mutable namespace new noexcept not not_eq nullptr operator or or_eq private protected public "
+  + "register reinterpret_cast requires return short signed sizeof static static_assert "
+  + "static_cast struct switch template this thread_local throw true try typedef typeid typename "
+  + "union unsigned using virtual void volatile wchar_t while xor xor_eq").split(" "));
+
+function assertModuleName(name: string): void {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || CPP_KEYWORDS.has(name))
+    throw new Error(`Module name "${name}" is not usable: it must be a C++ identifier `
+      + "(letters, digits and _, not starting with a digit) and not a C++ keyword.");
+}
+
 function parsedMachines(files: EbFiles): RawModel {
   if (files.length === 0)
     throw new Error("No Event-B files selected. Choose a folder of Rodin .bum files.");
@@ -111,6 +127,7 @@ export function leafMachine(files: EbFiles): string {
 export function generate(files: EbFiles, target: string, outputName: string,
   version: EmitVersion = 2, packetSource?: PacketSource, drain = true,
   routing?: RoutingStyle, logic = false): GeneratedTree {
+  assertModuleName(outputName);
   const raw = parsedMachines(files);
   const tree = emitOne(raw, target, outputName, version,
     packetSourceFor(files, target, version, packetSource, routing), drain, routing);
@@ -776,6 +793,7 @@ export function generateMerged(files: EbFiles, outputName?: string,
   const raw = parsedMachines(files);
   const leaf = leafOf(raw);
   const name = outputName ?? MODULE_NAME;
+  assertModuleName(name);
   const tree = emitOne(raw, leaf, name, version,
     packetSourceFor(files, leaf, version, packetSource, routing), drain, routing);
   return logic ? withProtocolLogic(tree, raw, name, version, routing) : tree;
